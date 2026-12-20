@@ -1,0 +1,29 @@
+import { PageHeader, Panel, EmptyState } from "@/components/ui";
+import { requireCompanyId } from "@/lib/actions";
+import { listNotifications, markNotificationsRead } from "@/lib/platform";
+import { when } from "@/lib/format";
+
+export default async function NotificationsPage() {
+  const companyId = await requireCompanyId();
+  const notifications = await listNotifications(companyId);
+  await markNotificationsRead(companyId);
+  return (
+    <>
+      <PageHeader title="Notifications" description="Low-stock alerts, overdue invoices, and order activity." />
+      <Panel>
+        {notifications.length === 0 ? (
+          <EmptyState title="No notifications" body="Alerts appear here when stock is low or invoices are overdue." />
+        ) : (
+          <ul className="space-y-3 text-sm">
+            {notifications.map((item) => (
+              <li key={item.id}>
+                <p className="font-medium">{item.title}</p>
+                <p className="text-[var(--muted)]">{item.body} · {when(item.created_at)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </>
+  );
+}

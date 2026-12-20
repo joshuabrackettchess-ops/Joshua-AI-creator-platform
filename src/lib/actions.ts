@@ -36,6 +36,9 @@ function refresh() {
 }
 
 export async function requireCompanyId(): Promise<number> {
+  const { getSessionUser } = await import("./auth");
+  const user = await getSessionUser();
+  if (user) return user.company_id;
   const companies = await listCompanies();
   const cookieId = await readCompanyCookie();
   if (cookieId && companies.some((company) => company.id === cookieId)) {

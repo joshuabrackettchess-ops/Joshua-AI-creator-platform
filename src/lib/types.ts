@@ -10,6 +10,7 @@ export type Product = {
   company_id: number;
   name: string;
   sku: string;
+  barcode?: string | null;
   unit_price: string | number;
   stock_qty: number;
   low_stock_threshold: number;
@@ -32,7 +33,7 @@ export type Order = {
   id: number;
   company_id: number;
   customer_id: number | null;
-  status: "completed" | "cancelled";
+  status: string;
   total: string | number;
   created_at: string;
   customer_name?: string | null;

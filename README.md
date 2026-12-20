@@ -1,6 +1,6 @@
-# Store ops
+# Business OS
 
-Store and company operations app: companies, inventory, customers, sales, invoices, and reports.
+Universal business management platform for retail, restaurants, warehouses, manufacturing, service businesses, and other industries. Industry setup enables modules; administrators can change them later.
 
 ## What you can do
 
@@ -20,6 +20,10 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). With no environment variables, the app stores data in `.pglite/` and seeds a demo company, **Northwind Market**.
+
+Sign in with the local demo account `owner@northwind.local` / `northwind-demo`, or create a new business from `/setup`.
+
+This version records real sales, payments, stock movements, purchase receipts, expenses, time clock entries, and work orders. It is a working foundation, not every enterprise feature in a full ERP. Camera barcode scanning, PDF email delivery, and hosted Supabase Auth still need a dedicated backend project.
 
 ## Persistence modes
 

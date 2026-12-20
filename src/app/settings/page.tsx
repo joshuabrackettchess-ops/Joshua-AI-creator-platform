@@ -1,0 +1,100 @@
+import { ActionForm } from "@/components/action-form";
+import { Field, PageHeader, Panel, inputClass } from "@/components/ui";
+import { requireCompanyId } from "@/lib/actions";
+import { sql } from "@/lib/db";
+import { INDUSTRIES, INDUSTRY_LABELS, MODULES } from "@/lib/modules";
+import {
+  addCustomFieldAction,
+  addUnitAction,
+  saveSettingsAction,
+  toggleModuleAction,
+} from "@/lib/platform-actions";
+import { getBusiness, listEnabledModules } from "@/lib/platform";
+
+export default async function SettingsPage() {
+  const companyId = await requireCompanyId();
+  const business = await getBusiness(companyId);
+  const enabled = new Set(await listEnabledModules(companyId));
+  const units = await sql<{ name: string }>("select name from units where company_id = $1 order by name", [companyId]);
+  const fields = await sql<{ entity: string; name: string; field_type: string }>(
+    "select entity, name, field_type from custom_fields where company_id = $1",
+    [companyId],
+  );
+  const audit = await sql<{ action: string; entity: string; created_at: string }>(
+    "select action, entity, created_at from audit_logs where company_id = $1 order by id desc limit 12",
+    [companyId],
+  );
+
+  return (
+    <>
+      <PageHeader title="Settings" description="Change industry, modules, tax, theme, units, and custom fields." />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel>
+          <ActionForm action={saveSettingsAction} submitLabel="Save settings">
+            <Field label="Business name"><input className={inputClass} name="name" defaultValue={business?.name} /></Field>
+            <Field label="Business type"><input className={inputClass} name="business_type" defaultValue={business?.business_type ?? ""} /></Field>
+            <Field label="Industry">
+              <select className={inputClass} name="industry" defaultValue={business?.industry ?? "retail"}>
+                {INDUSTRIES.map((industry) => <option key={industry} value={industry}>{INDUSTRY_LABELS[industry]}</option>)}
+              </select>
+            </Field>
+            <Field label="Address"><input className={inputClass} name="address" defaultValue={business?.address ?? ""} /></Field>
+            <Field label="Phone"><input className={inputClass} name="phone" defaultValue={business?.phone ?? ""} /></Field>
+            <Field label="Email"><input className={inputClass} name="email" defaultValue={business?.email ?? ""} /></Field>
+            <Field label="Logo URL"><input className={inputClass} name="logo_url" defaultValue={business?.logo_url ?? ""} /></Field>
+            <Field label="Currency"><input className={inputClass} name="currency" defaultValue={business?.currency ?? "USD"} /></Field>
+            <Field label="Tax name"><input className={inputClass} name="tax_name" defaultValue={business?.tax_name ?? "Sales tax"} /></Field>
+            <Field label="Tax rate %"><input className={inputClass} name="tax_rate" type="number" step="0.01" defaultValue={Number(business?.tax_rate ?? 0)} /></Field>
+            <Field label="Hours"><input className={inputClass} name="hours" defaultValue={business?.hours ?? ""} /></Field>
+            <Field label="Theme">
+              <select className={inputClass} name="theme" defaultValue={business?.theme ?? "light"}>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </Field>
+          </ActionForm>
+        </Panel>
+        <div className="space-y-4">
+          <Panel>
+            <h2 className="mb-3 font-medium">Modules</h2>
+            <ul className="space-y-2 text-sm">
+              {MODULES.map((module) => (
+                <li key={module.key} className="flex items-center justify-between">
+                  <span>{module.label}</span>
+                  <form action={toggleModuleAction}>
+                    <input type="hidden" name="module_key" value={module.key} />
+                    <input type="hidden" name="enabled" value={enabled.has(module.key) ? "false" : "true"} />
+                    <button className="rounded-lg border border-[var(--line)] px-2 py-1">
+                      {enabled.has(module.key) ? "Disable" : "Enable"}
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          <Panel>
+            <h2 className="mb-3 font-medium">Units</h2>
+            <p className="mb-3 text-sm text-[var(--muted)]">{units.map((unit) => unit.name).join(", ")}</p>
+            <ActionForm action={addUnitAction} submitLabel="Add unit">
+              <Field label="Custom unit"><input className={inputClass} name="name" required /></Field>
+            </ActionForm>
+          </Panel>
+          <Panel>
+            <h2 className="mb-3 font-medium">Custom fields</h2>
+            <ul className="mb-3 text-sm">{fields.map((field) => <li key={`${field.entity}-${field.name}`}>{field.entity}: {field.name}</li>)}</ul>
+            <ActionForm action={addCustomFieldAction} submitLabel="Add field">
+              <Field label="Entity"><input className={inputClass} name="entity" defaultValue="customer" /></Field>
+              <Field label="Name"><input className={inputClass} name="name" required /></Field>
+            </ActionForm>
+          </Panel>
+          <Panel>
+            <h2 className="mb-3 font-medium">Audit log</h2>
+            <ul className="space-y-1 text-sm">
+              {audit.map((row, index) => <li key={index}>{row.action} {row.entity}</li>)}
+            </ul>
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}
