@@ -57,6 +57,7 @@ export type Invoice = {
   status: "unpaid" | "paid";
   amount: string | number;
   issued_at: string;
+  due_at: string | null;
   paid_at: string | null;
   customer_name?: string | null;
 };
@@ -67,8 +68,12 @@ export type DashboardStats = {
   orderCount: number;
   unpaidInvoiceCount: number;
   unpaidTotal: number;
+  overdueInvoiceCount: number;
+  salesToday: number;
+  salesTodayTotal: number;
   lowStock: Product[];
   recentOrders: Order[];
+  unpaidInvoices: Invoice[];
 };
 
 export type PersistenceMode = "local" | "postgres" | "supabase";

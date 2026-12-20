@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { SearchForm } from "@/components/search-form";
 import {
   Banner,
   EmptyState,
@@ -7,19 +8,34 @@ import {
   Panel,
   inputClass,
 } from "@/components/ui";
-import { createProductAction, updateProductAction } from "@/lib/actions";
-import { isLowStock, money } from "@/lib/format";
+import {
+  createProductAction,
+  deleteProductAction,
+  restockProductAction,
+  updateProductAction,
+} from "@/lib/actions";
+import { isLowStock, matchesQuery, money } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { listProducts } from "@/lib/store";
 
-export default async function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; stock?: string }>;
+}) {
   const { companyId } = await loadCompanyContext();
   if (!companyId) {
     return (
       <Banner tone="info">Create a company before adding products.</Banner>
     );
   }
-  const products = await listProducts(companyId);
+  const { q = "", stock = "all" } = await searchParams;
+  const products = (await listProducts(companyId)).filter((product) => {
+    const matches = matchesQuery(q, product.name, product.sku);
+    if (!matches) return false;
+    if (stock === "low") return isLowStock(product);
+    return true;
+  });
 
   return (
     <>
@@ -73,10 +89,27 @@ export default async function ProductsPage() {
         </Panel>
         <Panel>
           <h2 className="mb-3 font-medium">Inventory</h2>
+          <SearchForm
+            placeholder="Name or SKU"
+            defaultValue={q}
+            extra={
+              <label className="text-sm">
+                <span className="mb-1 block text-[var(--muted)]">Stock</span>
+                <select
+                  className="rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm"
+                  name="stock"
+                  defaultValue={stock}
+                >
+                  <option value="all">All</option>
+                  <option value="low">Low stock</option>
+                </select>
+              </label>
+            }
+          />
           {products.length === 0 ? (
             <EmptyState
-              title="No products yet"
-              body="Add a product to start tracking stock."
+              title="No matching products"
+              body="Add a product, or clear the search and stock filter."
             />
           ) : (
             <div className="space-y-5">
@@ -155,6 +188,34 @@ export default async function ProductsPage() {
                       </Field>
                     </div>
                   </ActionForm>
+                  <div className="mt-3 grid gap-3 md:grid-cols-2">
+                    <ActionForm
+                      action={restockProductAction}
+                      submitLabel="Restock"
+                    >
+                      <input type="hidden" name="id" value={product.id} />
+                      <Field label="Add stock">
+                        <input
+                          className={inputClass}
+                          name="quantity"
+                          type="number"
+                          min="1"
+                          step="1"
+                          defaultValue={10}
+                          required
+                        />
+                      </Field>
+                    </ActionForm>
+                    <ActionForm
+                      action={deleteProductAction}
+                      submitLabel="Delete product"
+                    >
+                      <input type="hidden" name="id" value={product.id} />
+                      <p className="text-sm text-[var(--muted)]">
+                        Products already used on a sale stay in the catalog.
+                      </p>
+                    </ActionForm>
+                  </div>
                 </div>
               ))}
             </div>

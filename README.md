@@ -1,15 +1,16 @@
 # Store ops
 
-First version of a store and company operations app: companies, inventory, customers, sales, and invoices.
+Store and company operations app: companies, inventory, customers, sales, invoices, and reports.
 
 ## What you can do
 
 - Create and rename companies or stores, then switch the active company
-- Add and update products, including stock and a low-stock threshold
-- Keep customer records
-- Record a sale that decrements inventory and creates an unpaid invoice
-- Mark invoices paid or unpaid
-- See low stock, unpaid invoices, and recent sales on the dashboard
+- Add, update, restock, search, and delete unused products, including low-stock alerts
+- Keep customer records, open a customer history, and search by name or contact
+- Record a sale that decrements inventory and creates an unpaid invoice due in 14 days
+- Open, print, search, and mark invoices paid or unpaid, including overdue invoices
+- See sales today, low stock, unpaid invoices, and recent sales on the dashboard
+- Review sales totals, collections, top products, and overdue invoices on Reports
 
 ## Run locally
 
@@ -36,7 +37,7 @@ No Supabase project in this account is meant for this app, so none was created o
 
 When you have a dedicated project:
 
-1. In the Supabase SQL editor, run `supabase/migrations/20261220231000_store_ops.sql`.
+1. In the Supabase SQL editor, run `supabase/migrations/20261220231000_store_ops.sql`, then `supabase/migrations/20261221010000_invoice_due_dates.sql`.
 2. Copy the project URL and service role key from Project Settings → API.
 3. Set these environment variables locally or in Vercel:
    - `NEXT_PUBLIC_SUPABASE_URL`

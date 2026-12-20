@@ -1,15 +1,23 @@
 import Link from "next/link";
+import { SearchForm } from "@/components/search-form";
 import { Banner, EmptyState, PageHeader, Panel } from "@/components/ui";
-import { money, when } from "@/lib/format";
+import { matchesQuery, money, when } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { listOrders } from "@/lib/store";
 
-export default async function SalesPage() {
+export default async function SalesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const { companyId } = await loadCompanyContext();
   if (!companyId) {
     return <Banner tone="info">Create a company before recording sales.</Banner>;
   }
-  const orders = await listOrders(companyId);
+  const { q = "" } = await searchParams;
+  const orders = (await listOrders(companyId)).filter((order) =>
+    matchesQuery(q, String(order.id), order.customer_name, money(order.total)),
+  );
 
   return (
     <>
@@ -26,9 +34,10 @@ export default async function SalesPage() {
         }
       />
       <Panel>
+        <SearchForm placeholder="Sale number or customer" defaultValue={q} />
         {orders.length === 0 ? (
           <EmptyState
-            title="No sales yet"
+            title="No matching sales"
             body="Record a sale to update stock and generate an invoice."
           />
         ) : (
