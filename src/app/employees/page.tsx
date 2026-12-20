@@ -1,5 +1,5 @@
 import { ActionForm } from "@/components/action-form";
-import { EmptyState, Field, PageHeader, Panel, inputClass } from "@/components/ui";
+import { EmptyState, Field, PageHeader, Panel, StatusBadge, inputClass } from "@/components/ui";
 import { requireCompanyId } from "@/lib/actions";
 import { sql } from "@/lib/db";
 import { clockAction, createEmployeeAction } from "@/lib/platform-actions";
@@ -34,8 +34,12 @@ export default async function EmployeesPage() {
 
   return (
     <>
-      <PageHeader title="Employees" description="Add staff, create login accounts, and clock in or out." />
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <PageHeader
+        eyebrow="Operations"
+        title="Employees"
+        description="Add staff, create login accounts, and clock in or out."
+      />
+      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
         <Panel>
           <ActionForm action={createEmployeeAction} submitLabel="Add employee">
             <Field label="Name"><input className={inputClass} name="name" required /></Field>
@@ -54,11 +58,16 @@ export default async function EmployeesPage() {
           {employees.length === 0 ? <EmptyState title="No employees" body="Add the first employee record." /> : (
             <ul className="space-y-3 text-sm">
               {employees.map((employee) => (
-                <li key={employee.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] p-3">
-                  <span>{employee.name} · {employee.role} · {employee.email ?? "no login"}</span>
+                <li key={employee.id} className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--line)] p-3">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{employee.name}</span>
+                    <span className="text-[var(--muted)]">{employee.role}</span>
+                    <span className="text-[var(--muted)]">{employee.email ?? "no login"}</span>
+                    {openIds.has(employee.id) ? <StatusBadge value="On clock" /> : null}
+                  </span>
                   <form action={clockAction}>
                     <input type="hidden" name="employee_id" value={employee.id} />
-                    <button className="rounded-lg border border-[var(--line)] px-2 py-1">
+                    <button className="btn btn-secondary" type="submit">
                       {openIds.has(employee.id) ? "Clock out" : "Clock in"}
                     </button>
                   </form>

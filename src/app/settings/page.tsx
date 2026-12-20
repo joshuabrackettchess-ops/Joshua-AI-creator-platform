@@ -27,7 +27,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Change industry, modules, tax, theme, units, and custom fields." />
+      <PageHeader eyebrow="Administration" title="Settings" description="Change industry, modules, tax, theme, units, and custom fields." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <ActionForm action={saveSettingsAction} submitLabel="Save settings">
@@ -64,7 +64,7 @@ export default async function SettingsPage() {
                   <form action={toggleModuleAction}>
                     <input type="hidden" name="module_key" value={module.key} />
                     <input type="hidden" name="enabled" value={enabled.has(module.key) ? "false" : "true"} />
-                    <button className="rounded-lg border border-[var(--line)] px-2 py-1">
+                    <button className="btn btn-secondary">
                       {enabled.has(module.key) ? "Disable" : "Enable"}
                     </button>
                   </form>

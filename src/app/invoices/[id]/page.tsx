@@ -29,7 +29,7 @@ export default async function InvoiceDetailPage({
         title={invoice.invoice_number}
         description={`${company?.name ?? "Company"} · ${invoice.customer_name ?? "Walk-in"}`}
         action={
-          <Link href="/invoices" className="no-print text-sm underline">
+          <Link href="/invoices" className="no-print btn btn-secondary">
             Back to invoices
           </Link>
         }
@@ -47,7 +47,7 @@ export default async function InvoiceDetailPage({
               name="status"
               value={invoice.status === "paid" ? "unpaid" : "paid"}
             />
-            <button className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
+            <button className="btn btn-secondary">
               Mark {invoice.status === "paid" ? "unpaid" : "paid"}
             </button>
           </form>

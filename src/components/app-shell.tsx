@@ -1,10 +1,10 @@
-import { persistenceMode } from "@/lib/db";
+import { persistenceMode, sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { getBusiness, listEnabledModules, listNotifications, refreshAlerts } from "@/lib/platform";
-import { MODULES } from "@/lib/modules";
-import { logoutAction } from "@/lib/platform-actions";
-import { NavLinks } from "@/components/nav-links";
-import Link from "next/link";
+import { logoutAction, setCompanyAction, setLocationAction } from "@/lib/platform-actions";
+import { readLocationCookie } from "@/lib/location-cookie";
+import { buildNav } from "@/lib/nav";
+import { ShellFrame } from "@/components/shell-frame";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
@@ -13,55 +13,41 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   await refreshAlerts(user.company_id).catch(() => undefined);
-  const business = await getBusiness(user.company_id);
-  const enabled = new Set(await listEnabledModules(user.company_id));
-  const links = MODULES.filter((module) => enabled.has(module.key));
-  const notifications = await listNotifications(user.company_id);
+  const [business, enabledList, notifications, locations, locationId] = await Promise.all([
+    getBusiness(user.company_id),
+    listEnabledModules(user.company_id),
+    listNotifications(user.company_id),
+    sql<{ id: number; name: string }>(
+      "select id, name from locations where company_id = $1 order by name",
+      [user.company_id],
+    ),
+    readLocationCookie(),
+  ]);
+  const enabled = new Set(enabledList);
+  enabled.add("dashboard");
   const unread = notifications.filter((item) => !item.read_at).length;
   const mode = persistenceMode();
   const theme = business?.theme === "dark" ? "dark" : "light";
 
   return (
-    <div
-      className={`min-h-screen md:grid md:grid-cols-[240px_1fr] ${
-        theme === "dark" ? "theme-dark" : ""
-      }`}
+    <ShellFrame
+      businessName={business?.name ?? "Business"}
+      logoUrl={business?.logo_url ?? null}
+      userName={user.name}
+      userRole={user.role}
+      unread={unread}
+      locations={locations}
+      locationId={locationId}
+      companies={business ? [{ id: business.id, name: business.name }] : []}
+      companyId={user.company_id}
+      sections={buildNav(enabled)}
+      theme={theme}
+      persistence={mode === "local" ? "local relational database" : mode}
+      logout={logoutAction}
+      setLocation={setLocationAction}
+      setCompany={setCompanyAction}
     >
-      <aside className="no-print border-b border-[var(--line)] bg-[#1c1915] text-[#f4f1ea] md:border-b-0 md:border-r">
-        <div className="px-5 py-5">
-          <p className="text-xs uppercase tracking-[0.2em] text-[#cbbfaa]">
-            Business OS
-          </p>
-          <p className="mt-1 text-lg font-semibold">{business?.name ?? "Business"}</p>
-        </div>
-        <NavLinks links={links.map((link) => ({ href: link.href, label: link.label }))} />
-        <div className="hidden px-5 pb-5 text-xs text-[#cbbfaa] md:block">
-          Data: {mode === "local" ? "local relational database" : mode}
-        </div>
-      </aside>
-      <div>
-        <header className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--panel)] px-5 py-4">
-          <div>
-            <p className="text-xs uppercase tracking-wide text-[var(--muted)]">
-              Signed in
-            </p>
-            <p className="font-medium">
-              {user.name} · {user.role}
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link href="/notifications" className="text-sm underline">
-              Notifications{unread ? ` (${unread})` : ""}
-            </Link>
-            <form action={logoutAction}>
-              <button className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
-                Sign out
-              </button>
-            </form>
-          </div>
-        </header>
-        <main className="px-5 py-6">{children}</main>
-      </div>
-    </div>
+      {children}
+    </ShellFrame>
   );
 }

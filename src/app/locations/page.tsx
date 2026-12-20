@@ -21,7 +21,7 @@ export default async function LocationsPage() {
 
   return (
     <>
-      <PageHeader title="Locations" description="Manage stores, warehouses, bins, and stock location." />
+      <PageHeader eyebrow="Supply chain" title="Warehouse" description="Manage stores, warehouses, bins, and stock location." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel>
           <ActionForm action={createLocationAction} submitLabel="Add location">

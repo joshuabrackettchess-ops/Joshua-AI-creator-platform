@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banner, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { Banner, EmptyState, PageHeader, Panel, StatCard } from "@/components/ui";
 import { money, when } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { getReports } from "@/lib/store";
@@ -14,31 +14,20 @@ export default async function ReportsPage() {
   return (
     <>
       <PageHeader
+        eyebrow="Finance"
         title="Reports"
         description={`Sales, collections, and stock movement for ${company.name}.`}
         action={
-          <a className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm" href="/api/reports.csv">
+          <a className="btn btn-secondary" href="/api/reports.csv">
             Export CSV
           </a>
         }
       />
       <div className="grid gap-4 md:grid-cols-4">
-        <Panel>
-          <p className="text-sm text-[var(--muted)]">Sales</p>
-          <p className="mt-2 text-xl font-semibold">{reports.salesCount}</p>
-        </Panel>
-        <Panel>
-          <p className="text-sm text-[var(--muted)]">Sales total</p>
-          <p className="mt-2 text-xl font-semibold">{money(reports.salesTotal)}</p>
-        </Panel>
-        <Panel>
-          <p className="text-sm text-[var(--muted)]">Collected</p>
-          <p className="mt-2 text-xl font-semibold">{money(reports.paidTotal)}</p>
-        </Panel>
-        <Panel>
-          <p className="text-sm text-[var(--muted)]">Outstanding</p>
-          <p className="mt-2 text-xl font-semibold">{money(reports.unpaidTotal)}</p>
-        </Panel>
+        <StatCard label="Sales" value={String(reports.salesCount)} hint="Completed records" />
+        <StatCard label="Sales total" value={money(reports.salesTotal)} hint="Gross sales" />
+        <StatCard label="Collected" value={money(reports.paidTotal)} hint="Paid invoices" />
+        <StatCard label="Outstanding" value={money(reports.unpaidTotal)} hint="Unpaid invoices" />
       </div>
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Panel>

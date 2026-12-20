@@ -64,14 +64,14 @@ export default async function OrderDetailPage({
         )}
         <form action={orderStatusAction} className="no-print mt-5 flex gap-2">
           <input type="hidden" name="id" value={detail.order.id} />
-          <select name="status" defaultValue={detail.order.status} className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
+          <select name="status" defaultValue={detail.order.status} className="field-control">
             {STATUSES.map((status) => (
               <option key={status} value={status}>
                 {status}
               </option>
             ))}
           </select>
-          <button className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
+          <button className="btn btn-secondary">
             Update status
           </button>
         </form>

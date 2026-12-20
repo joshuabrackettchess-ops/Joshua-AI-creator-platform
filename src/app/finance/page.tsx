@@ -1,5 +1,5 @@
 import { ActionForm } from "@/components/action-form";
-import { Field, PageHeader, Panel, inputClass } from "@/components/ui";
+import { Field, PageHeader, Panel, StatCard, inputClass } from "@/components/ui";
 import { requireCompanyId } from "@/lib/actions";
 import { sql } from "@/lib/db";
 import { money, when } from "@/lib/format";
@@ -23,17 +23,18 @@ export default async function FinancePage() {
   return (
     <>
       <PageHeader
-        title="Finance"
+        eyebrow="Finance"
+        title="Financials"
         description="Revenue, cost of goods, expenses, and estimated profit. These figures are operational estimates, not finalized accounting statements."
       />
-      <div className="grid gap-4 md:grid-cols-4">
-        <Stat label="Revenue" value={money(summary.revenue)} />
-        <Stat label="COGS" value={money(summary.cogs)} />
-        <Stat label="Expenses" value={money(summary.expenses)} />
-        <Stat label="Estimated net profit" value={money(summary.netProfit)} />
-        <Stat label="Gross profit" value={money(summary.grossProfit)} />
-        <Stat label="Receivables" value={money(summary.receivables)} />
-        <Stat label="Payables" value={money(summary.payables)} />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Revenue" value={money(summary.revenue)} hint="Completed sales" />
+        <StatCard label="COGS" value={money(summary.cogs)} hint="Estimated" />
+        <StatCard label="Expenses" value={money(summary.expenses)} hint="Recorded expenses" />
+        <StatCard label="Estimated net profit" value={money(summary.netProfit)} hint="Not a finalized statement" />
+        <StatCard label="Gross profit" value={money(summary.grossProfit)} hint="Revenue minus COGS" />
+        <StatCard label="Receivables" value={money(summary.receivables)} hint="Unpaid invoices" />
+        <StatCard label="Payables" value={money(summary.payables)} hint="Supplier balances" />
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Panel>
@@ -68,14 +69,5 @@ export default async function FinancePage() {
         </Panel>
       </div>
     </>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <Panel>
-      <p className="text-sm text-[var(--muted)]">{label}</p>
-      <p className="mt-2 text-xl font-semibold">{value}</p>
-    </Panel>
   );
 }

@@ -443,6 +443,11 @@ export async function restockProduct(input: {
     [input.id, input.companyId, input.quantity],
   );
   if (!rows[0]) throw new Error("Product not found");
+  await sql(
+    `insert into stock_movements (company_id, product_id, quantity, reason, reference)
+     values ($1, $2, $3, 'restock', $4)`,
+    [input.companyId, input.id, input.quantity, `product ${input.id}`],
+  );
   return rows[0];
 }
 

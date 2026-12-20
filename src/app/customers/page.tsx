@@ -1,42 +1,25 @@
-import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
-import { SearchForm } from "@/components/search-form";
-import {
-  Banner,
-  EmptyState,
-  Field,
-  PageHeader,
-  Panel,
-  inputClass,
-} from "@/components/ui";
+import { DataTable } from "@/components/data-table";
+import { Banner, Field, PageHeader, Panel, inputClass } from "@/components/ui";
 import { createCustomerAction } from "@/lib/actions";
-import { matchesQuery } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { listCustomers } from "@/lib/store";
 
-export default async function CustomersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
+export default async function CustomersPage() {
   const { companyId } = await loadCompanyContext();
   if (!companyId) {
-    return (
-      <Banner tone="info">Create a company before adding customers.</Banner>
-    );
+    return <Banner tone="info">Create a company before adding customers.</Banner>;
   }
-  const { q = "" } = await searchParams;
-  const customers = (await listCustomers(companyId)).filter((customer) =>
-    matchesQuery(q, customer.name, customer.email, customer.phone, customer.notes),
-  );
+  const customers = await listCustomers(companyId);
 
   return (
     <>
       <PageHeader
+        eyebrow="Sales"
         title="Customers"
         description="Keep names, contact details, and notes for the people who buy from this company."
       />
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
         <Panel>
           <h2 className="mb-3 font-medium">Add customer</h2>
           <ActionForm action={createCustomerAction} submitLabel="Add customer">
@@ -55,42 +38,26 @@ export default async function CustomersPage({
           </ActionForm>
         </Panel>
         <Panel>
-          <h2 className="mb-3 font-medium">Customer records</h2>
-          <SearchForm placeholder="Name, email, or phone" defaultValue={q} />
-          {customers.length === 0 ? (
-            <EmptyState
-              title="No matching customers"
-              body="Add a customer, or record walk-in sales without one."
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-[var(--muted)]">
-                  <tr>
-                    <th className="pb-2 font-medium">Name</th>
-                    <th className="pb-2 font-medium">Email</th>
-                    <th className="pb-2 font-medium">Phone</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {customers.map((customer) => (
-                    <tr key={customer.id} className="border-t border-[var(--line)]">
-                      <td className="py-2">
-                        <Link
-                          href={`/customers/${customer.id}`}
-                          className="underline"
-                        >
-                          {customer.name}
-                        </Link>
-                      </td>
-                      <td className="py-2">{customer.email ?? "—"}</td>
-                      <td className="py-2">{customer.phone ?? "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            exportName="customers"
+            emptyTitle="No matching customers"
+            emptyBody="Add a customer, or record walk-in sales without one."
+            columns={[
+              { key: "name", label: "Name" },
+              { key: "email", label: "Email" },
+              { key: "phone", label: "Phone" },
+            ]}
+            rows={customers.map((customer) => ({
+              id: String(customer.id),
+              href: `/customers/${customer.id}`,
+              search: `${customer.name} ${customer.email ?? ""} ${customer.phone ?? ""} ${customer.notes ?? ""}`,
+              cells: {
+                name: customer.name,
+                email: customer.email ?? "—",
+                phone: customer.phone ?? "—",
+              },
+            }))}
+          />
         </Panel>
       </div>
     </>

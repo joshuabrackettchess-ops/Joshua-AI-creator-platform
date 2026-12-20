@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { DataTable } from "@/components/data-table";
 import { EmptyState, Field, PageHeader, Panel, inputClass } from "@/components/ui";
 import { requireCompanyId } from "@/lib/actions";
 import { sql } from "@/lib/db";
@@ -31,6 +32,7 @@ export default async function PurchasingPage() {
   return (
     <>
       <PageHeader
+        eyebrow="Supply chain"
         title="Purchasing"
         description="Keep suppliers, create purchase orders, and receive them into inventory."
       />
@@ -74,28 +76,39 @@ export default async function PurchasingPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Panel>
           <h2 className="mb-3 font-medium">Suppliers</h2>
-          {suppliers.length === 0 ? <EmptyState title="No suppliers" body="Add a supplier to start purchasing." /> : (
-            <ul className="space-y-2 text-sm">
-              {suppliers.map((supplier) => (
-                <li key={supplier.id} className="flex justify-between">
-                  <span>{supplier.name}</span>
-                  <span>Balance {money(supplier.balance)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
+          <DataTable
+            exportName="purchasing-suppliers"
+            emptyTitle="No suppliers"
+            emptyBody="Add a supplier to start purchasing."
+            columns={[
+              { key: "name", label: "Supplier" },
+              { key: "contact", label: "Contact" },
+              { key: "balance", label: "Balance", align: "right" },
+            ]}
+            rows={suppliers.map((supplier) => ({
+              id: String(supplier.id),
+              search: `${supplier.name} ${supplier.contact_name ?? ""}`,
+              cells: {
+                name: supplier.name,
+                contact: supplier.contact_name ?? "—",
+                balance: money(supplier.balance),
+              },
+            }))}
+          />
         </Panel>
         <Panel>
           <h2 className="mb-3 font-medium">Purchase orders</h2>
-          {orders.length === 0 ? <EmptyState title="No purchase orders" body="Create one to receive inventory." /> : (
+          {orders.length === 0 ? (
+            <EmptyState title="No purchase orders" body="Create one to receive inventory." />
+          ) : (
             <ul className="space-y-3 text-sm">
               {orders.map((order) => (
-                <li key={order.id} className="flex items-center justify-between gap-3">
+                <li key={order.id} className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--line)] px-3 py-3">
                   <span>PO #{order.id} · {order.supplier_name} · {order.status} · {money(order.total)}</span>
                   {order.status !== "received" ? (
                     <form action={receivePurchaseOrderAction}>
                       <input type="hidden" name="id" value={order.id} />
-                      <button className="rounded-lg border border-[var(--line)] px-2 py-1">Receive</button>
+                      <button className="btn btn-secondary" type="submit">Receive</button>
                     </form>
                   ) : null}
                 </li>

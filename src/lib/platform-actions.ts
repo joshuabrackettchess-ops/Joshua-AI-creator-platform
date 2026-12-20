@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COMPANY_COOKIE } from "./company-cookie";
+import { LOCATION_COOKIE } from "./location-cookie";
 import { getSessionUser, login, logout } from "./auth";
 import { hashPassword } from "./password";
 import { sql } from "./db";
@@ -578,4 +579,23 @@ export async function addUnitAction(
   } catch (error) {
     return { error: error instanceof Error ? error.message : "Could not add unit." };
   }
+}
+
+export async function setLocationAction(formData: FormData) {
+  await requireUser();
+  const store = await cookies();
+  const value = text(formData, "location_id") || "all";
+  store.set(LOCATION_COOKIE, value, { path: "/", sameSite: "lax" });
+  refresh();
+}
+
+export async function setCompanyAction(formData: FormData) {
+  const user = await requireUser();
+  const companyId = Number(text(formData, "company_id"));
+  if (!Number.isInteger(companyId) || companyId !== user.company_id) {
+    return;
+  }
+  const store = await cookies();
+  store.set(COMPANY_COOKIE, String(companyId), { path: "/", sameSite: "lax" });
+  refresh();
 }

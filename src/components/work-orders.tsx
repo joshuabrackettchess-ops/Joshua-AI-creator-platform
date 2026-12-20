@@ -57,7 +57,7 @@ export async function WorkOrders({
                 {order.status !== "completed" ? (
                   <form action={completeWorkOrderAction}>
                     <input type="hidden" name="id" value={order.id} />
-                    <button className="rounded-lg border border-[var(--line)] px-2 py-1">Complete</button>
+                    <button className="btn btn-secondary">Complete</button>
                   </form>
                 ) : null}
               </li>

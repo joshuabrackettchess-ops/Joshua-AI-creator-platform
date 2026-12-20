@@ -136,7 +136,7 @@ export async function withTransaction<T>(
 
 async function startLocal(): Promise<PGlite> {
   const db = new PGlite(
-    process.env.NODE_ENV === "production" ? undefined : ".pglite",
+    process.env.NODE_ENV === "production" ? "/tmp/business-os-pglite" : ".pglite",
   );
   try {
     await applySqlMigrations(
