@@ -1,1 +1,67 @@
-# Joshua-AI-creator-platform
+# Store ops
+
+First version of a store and company operations app: companies, inventory, customers, sales, and invoices.
+
+## What you can do
+
+- Create and rename companies or stores, then switch the active company
+- Add and update products, including stock and a low-stock threshold
+- Keep customer records
+- Record a sale that decrements inventory and creates an unpaid invoice
+- Mark invoices paid or unpaid
+- See low stock, unpaid invoices, and recent sales on the dashboard
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). With no environment variables, the app stores data in `.pglite/` and seeds a demo company, **Northwind Market**.
+
+## Persistence modes
+
+The app picks a backend in this order:
+
+1. `DATABASE_URL` — Postgres, including a Supabase connection string. Schema in `migrations/` is applied on first query.
+2. `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — Supabase Data API from the server. Apply `supabase/migrations/20261220231000_store_ops.sql` first.
+3. Otherwise — local PGlite with demo seed data.
+
+Never put `SUPABASE_SERVICE_ROLE_KEY` in a `NEXT_PUBLIC_` variable.
+
+## Supabase setup
+
+No Supabase project in this account is meant for this app, so none was created or modified.
+
+When you have a dedicated project:
+
+1. In the Supabase SQL editor, run `supabase/migrations/20261220231000_store_ops.sql`.
+2. Copy the project URL and service role key from Project Settings → API.
+3. Set these environment variables locally or in Vercel:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server only)
+   - optionally `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for later browser auth
+4. Or skip the Data API and set `DATABASE_URL` to the project's Postgres connection string instead.
+
+Auth is not wired in this version. Access control is server-side. Row Level Security is enabled, and `anon` / `authenticated` table grants are revoked until member-based policies are added.
+
+## Vercel setup
+
+This repo is a Next.js app and can be imported as a Vercel project. Do not deploy until you choose to.
+
+Required Vercel settings when you connect a real backend:
+
+- Framework: Next.js
+- Environment variables: the same Supabase or `DATABASE_URL` values as above, for Production and Preview
+- Build command: `npm run build`
+- Output: default Next.js
+
+Without those variables, a Vercel deployment would use in-memory demo data and would not keep records.
+
+## Scripts
+
+- `npm run dev` — local development
+- `npm run build` — production build
+- `npm run start` — serve the production build
+- `npm run lint` — ESLint
