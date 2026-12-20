@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Store ops",
-  description: "Inventory, customers, sales, and invoices for stores and companies.",
+  title: "Business OS",
+  description: "Universal business management for stores, restaurants, warehouses, and service companies.",
 };
 
 export const dynamic = "force-dynamic";

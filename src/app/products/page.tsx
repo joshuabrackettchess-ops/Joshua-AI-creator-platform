@@ -14,9 +14,11 @@ import {
   restockProductAction,
   updateProductAction,
 } from "@/lib/actions";
+import { adjustStockAction, saveProductDetailsAction } from "@/lib/platform-actions";
+import { sql } from "@/lib/db";
 import { isLowStock, matchesQuery, money } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
-import { listProducts } from "@/lib/store";
+import type { Product } from "@/lib/types";
 
 export default async function ProductsPage({
   searchParams,
@@ -30,7 +32,20 @@ export default async function ProductsPage({
     );
   }
   const { q = "", stock = "all" } = await searchParams;
-  const products = (await listProducts(companyId)).filter((product) => {
+  const detailed = await sql<Product & {
+    barcode: string | null;
+    description: string | null;
+    category: string | null;
+    brand: string | null;
+    cost: string | number;
+    unit: string;
+    item_kind: string;
+    expires_on: string | null;
+    lot_number: string | null;
+    variation: string | null;
+    image_url: string | null;
+  }>("select * from products where company_id = $1 order by name", [companyId]);
+  const products = detailed.filter((product) => {
     const matches = matchesQuery(q, product.name, product.sku);
     if (!matches) return false;
     if (stock === "low") return isLowStock(product);
@@ -188,6 +203,33 @@ export default async function ProductsPage({
                       </Field>
                     </div>
                   </ActionForm>
+                  <div className="mt-3">
+                    <ActionForm action={saveProductDetailsAction} submitLabel="Save details">
+                      <input type="hidden" name="id" value={product.id} />
+                      <div className="grid gap-3 md:grid-cols-2">
+                        <Field label="Barcode"><input className={inputClass} name="barcode" defaultValue={product.barcode ?? ""} /></Field>
+                        <Field label="Category"><input className={inputClass} name="category" defaultValue={product.category ?? ""} /></Field>
+                        <Field label="Brand"><input className={inputClass} name="brand" defaultValue={product.brand ?? ""} /></Field>
+                        <Field label="Cost"><input className={inputClass} name="cost" type="number" step="0.01" defaultValue={Number(product.cost ?? 0)} /></Field>
+                        <Field label="Unit"><input className={inputClass} name="unit" defaultValue={product.unit ?? "each"} /></Field>
+                        <Field label="Kind">
+                          <select className={inputClass} name="item_kind" defaultValue={product.item_kind ?? "product"}>
+                            <option value="product">Product</option>
+                            <option value="ingredient">Ingredient</option>
+                            <option value="material">Material</option>
+                            <option value="supply">Supply</option>
+                            <option value="finished">Finished good</option>
+                            <option value="service">Service</option>
+                          </select>
+                        </Field>
+                        <Field label="Variation"><input className={inputClass} name="variation" defaultValue={product.variation ?? ""} /></Field>
+                        <Field label="Lot"><input className={inputClass} name="lot_number" defaultValue={product.lot_number ?? ""} /></Field>
+                        <Field label="Expires"><input className={inputClass} name="expires_on" type="date" defaultValue={product.expires_on ? String(product.expires_on).slice(0, 10) : ""} /></Field>
+                        <Field label="Image URL"><input className={inputClass} name="image_url" defaultValue={product.image_url ?? ""} /></Field>
+                        <Field label="Description"><input className={inputClass} name="description" defaultValue={product.description ?? ""} /></Field>
+                      </div>
+                    </ActionForm>
+                  </div>
                   <div className="mt-3 grid gap-3 md:grid-cols-2">
                     <ActionForm
                       action={restockProductAction}
@@ -205,6 +247,13 @@ export default async function ProductsPage({
                           required
                         />
                       </Field>
+                    </ActionForm>
+                    <ActionForm action={adjustStockAction} submitLabel="Adjust stock">
+                      <input type="hidden" name="id" value={product.id} />
+                      <Field label="Quantity change, use negative for damage or waste">
+                        <input className={inputClass} name="quantity" type="number" defaultValue={-1} />
+                      </Field>
+                      <Field label="Reason"><input className={inputClass} name="reason" defaultValue="adjustment" /></Field>
                     </ActionForm>
                     <ActionForm
                       action={deleteProductAction}

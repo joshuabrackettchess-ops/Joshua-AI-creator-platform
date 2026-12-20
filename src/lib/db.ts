@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { bootstrapPlatform } from "./bootstrap";
 import { seedDemoData } from "./seed";
 import type { PersistenceMode } from "./types";
 
@@ -65,7 +66,25 @@ async function ensurePostgres(): Promise<pg.Pool> {
   return pool;
 }
 
+async function ensureBootstrapped() {
+  const boot = globalThis as unknown as { platformBoot?: Promise<void> };
+  boot.platformBoot ??= bootstrapPlatform().catch((error: unknown) => {
+    boot.platformBoot = undefined;
+    throw error;
+  });
+  await boot.platformBoot;
+}
+
 export async function sql<T = Record<string, unknown>>(
+  text: string,
+  params: unknown[] = [],
+): Promise<T[]> {
+  await rawSql("select 1");
+  await ensureBootstrapped();
+  return rawSql<T>(text, params);
+}
+
+export async function rawSql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {

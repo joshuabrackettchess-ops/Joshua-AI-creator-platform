@@ -32,6 +32,21 @@ button {
   font: inherit;
 }
 
+.theme-dark {
+  --background: #161411;
+  --foreground: #f4f1ea;
+  --panel: #221e19;
+  --line: #3a342c;
+  --muted: #b3a898;
+}
+
+.theme-dark input,
+.theme-dark select,
+.theme-dark textarea {
+  background: #1b1814;
+  color: #f4f1ea;
+}
+
 @media print {
   .no-print {
     display: none !important;

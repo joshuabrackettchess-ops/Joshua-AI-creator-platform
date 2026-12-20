@@ -3,6 +3,7 @@ import { loadCompanyContext } from "@/lib/page-data";
 import { getDashboard } from "@/lib/store";
 import { money, when } from "@/lib/format";
 import { Banner, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { financeSummary, inventoryValue, salesSeries } from "@/lib/platform";
 
 export default async function DashboardPage() {
   try {
@@ -28,11 +29,17 @@ export default async function DashboardPage() {
     }
 
     const stats = await getDashboard(companyId);
+    const [finance, stockValue, series] = await Promise.all([
+      financeSummary(companyId),
+      inventoryValue(companyId),
+      salesSeries(companyId),
+    ]);
+    const maxSale = Math.max(1, ...series.map((row) => Number(row.total)));
     return (
       <>
         <PageHeader
           title={company.name}
-          description="A snapshot of stock, customers, recent sales, and unpaid invoices."
+          description="Sales, profit estimates, inventory, and alerts for this business."
           action={
             <Link
               href="/sales/new"
@@ -56,6 +63,31 @@ export default async function DashboardPage() {
             href="/invoices?status=unpaid"
           />
         </div>
+        <div className="mt-4 grid gap-4 md:grid-cols-4">
+          <Stat label="Revenue" value={money(finance.revenue)} href="/finance" />
+          <Stat label="Expenses" value={money(finance.expenses)} href="/finance" />
+          <Stat label="Estimated net profit" value={money(finance.netProfit)} href="/finance" />
+          <Stat label="Inventory value" value={money(stockValue)} href="/products" />
+        </div>
+        <Panel className="mt-4">
+          <h2 className="mb-3 font-medium">Daily sales, last 14 days</h2>
+          {series.length === 0 ? (
+            <EmptyState title="No completed sales yet" body="Complete a sale to populate this chart." />
+          ) : (
+            <div className="flex h-40 items-end gap-2">
+              {series.map((row) => (
+                <div key={row.day} className="flex flex-1 flex-col items-center gap-1">
+                  <div
+                    className="w-full rounded-t bg-[var(--accent)]"
+                    style={{ height: `${(Number(row.total) / maxSale) * 100}%` }}
+                    title={`${row.day}: ${money(row.total)}`}
+                  />
+                  <span className="text-[10px] text-[var(--muted)]">{row.day.slice(5)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Panel>
         {stats.overdueInvoiceCount > 0 ? (
           <p className="mt-4 text-sm text-[var(--warn)]">
             {stats.overdueInvoiceCount} unpaid invoice

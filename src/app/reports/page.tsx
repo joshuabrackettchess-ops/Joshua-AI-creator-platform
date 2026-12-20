@@ -16,6 +16,11 @@ export default async function ReportsPage() {
       <PageHeader
         title="Reports"
         description={`Sales, collections, and stock movement for ${company.name}.`}
+        action={
+          <a className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm" href="/api/reports.csv">
+            Export CSV
+          </a>
+        }
       />
       <div className="grid gap-4 md:grid-cols-4">
         <Panel>
