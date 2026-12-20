@@ -9,8 +9,11 @@ import {
   createCustomer,
   createProduct,
   createSale,
+  deleteCustomer,
+  deleteProduct,
   getCompany,
   listCompanies,
+  restockProduct,
   setInvoiceStatus,
   updateCompany,
   updateCustomer,
@@ -240,4 +243,55 @@ export async function setInvoiceStatusAction(formData: FormData) {
   const status = text(formData, "status") === "paid" ? "paid" : "unpaid";
   await setInvoiceStatus({ id, companyId, status });
   refresh();
+}
+
+export async function restockProductAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    const companyId = await requireCompanyId();
+    const id = Number(text(formData, "id"));
+    const quantity = Number(text(formData, "quantity"));
+    await restockProduct({ id, companyId, quantity });
+    refresh();
+    return { ok: "Stock updated." };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not restock." };
+  }
+}
+
+export async function deleteProductAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    const companyId = await requireCompanyId();
+    const id = Number(text(formData, "id"));
+    await deleteProduct({ id, companyId });
+    refresh();
+    return { ok: "Product deleted." };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error.message : "Could not delete product.",
+    };
+  }
+}
+
+export async function deleteCustomerAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  try {
+    const companyId = await requireCompanyId();
+    const id = Number(text(formData, "id"));
+    await deleteCustomer({ id, companyId });
+    refresh();
+    redirect("/customers");
+  } catch (error) {
+    if (error && typeof error === "object" && "digest" in error) throw error;
+    return {
+      error: error instanceof Error ? error.message : "Could not delete customer.",
+    };
+  }
 }

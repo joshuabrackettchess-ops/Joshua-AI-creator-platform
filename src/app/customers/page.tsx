@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { SearchForm } from "@/components/search-form";
 import {
   Banner,
   EmptyState,
@@ -7,18 +9,26 @@ import {
   Panel,
   inputClass,
 } from "@/components/ui";
-import { createCustomerAction, updateCustomerAction } from "@/lib/actions";
+import { createCustomerAction } from "@/lib/actions";
+import { matchesQuery } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { listCustomers } from "@/lib/store";
 
-export default async function CustomersPage() {
+export default async function CustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
   const { companyId } = await loadCompanyContext();
   if (!companyId) {
     return (
       <Banner tone="info">Create a company before adding customers.</Banner>
     );
   }
-  const customers = await listCustomers(companyId);
+  const { q = "" } = await searchParams;
+  const customers = (await listCustomers(companyId)).filter((customer) =>
+    matchesQuery(q, customer.name, customer.email, customer.phone, customer.notes),
+  );
 
   return (
     <>
@@ -46,58 +56,39 @@ export default async function CustomersPage() {
         </Panel>
         <Panel>
           <h2 className="mb-3 font-medium">Customer records</h2>
+          <SearchForm placeholder="Name, email, or phone" defaultValue={q} />
           {customers.length === 0 ? (
             <EmptyState
-              title="No customers yet"
+              title="No matching customers"
               body="Add a customer, or record walk-in sales without one."
             />
           ) : (
-            <div className="space-y-5">
-              {customers.map((customer) => (
-                <div
-                  key={customer.id}
-                  className="rounded-xl border border-[var(--line)] p-4"
-                >
-                  <ActionForm
-                    action={updateCustomerAction}
-                    submitLabel="Update customer"
-                  >
-                    <input type="hidden" name="id" value={customer.id} />
-                    <div className="grid gap-3 md:grid-cols-2">
-                      <Field label="Name">
-                        <input
-                          className={inputClass}
-                          name="name"
-                          defaultValue={customer.name}
-                          required
-                        />
-                      </Field>
-                      <Field label="Email">
-                        <input
-                          className={inputClass}
-                          name="email"
-                          type="email"
-                          defaultValue={customer.email ?? ""}
-                        />
-                      </Field>
-                      <Field label="Phone">
-                        <input
-                          className={inputClass}
-                          name="phone"
-                          defaultValue={customer.phone ?? ""}
-                        />
-                      </Field>
-                      <Field label="Notes">
-                        <input
-                          className={inputClass}
-                          name="notes"
-                          defaultValue={customer.notes ?? ""}
-                        />
-                      </Field>
-                    </div>
-                  </ActionForm>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-[var(--muted)]">
+                  <tr>
+                    <th className="pb-2 font-medium">Name</th>
+                    <th className="pb-2 font-medium">Email</th>
+                    <th className="pb-2 font-medium">Phone</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {customers.map((customer) => (
+                    <tr key={customer.id} className="border-t border-[var(--line)]">
+                      <td className="py-2">
+                        <Link
+                          href={`/customers/${customer.id}`}
+                          className="underline"
+                        >
+                          {customer.name}
+                        </Link>
+                      </td>
+                      <td className="py-2">{customer.email ?? "—"}</td>
+                      <td className="py-2">{customer.phone ?? "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </Panel>

@@ -45,13 +45,26 @@ export default async function DashboardPage() {
         <div className="grid gap-4 md:grid-cols-4">
           <Stat label="Products" value={String(stats.productCount)} href="/products" />
           <Stat label="Customers" value={String(stats.customerCount)} href="/customers" />
-          <Stat label="Sales" value={String(stats.orderCount)} href="/sales" />
+          <Stat
+            label="Sales today"
+            value={`${stats.salesToday} · ${money(stats.salesTodayTotal)}`}
+            href="/sales"
+          />
           <Stat
             label="Unpaid invoices"
             value={`${stats.unpaidInvoiceCount} · ${money(stats.unpaidTotal)}`}
-            href="/invoices"
+            href="/invoices?status=unpaid"
           />
         </div>
+        {stats.overdueInvoiceCount > 0 ? (
+          <p className="mt-4 text-sm text-[var(--warn)]">
+            {stats.overdueInvoiceCount} unpaid invoice
+            {stats.overdueInvoiceCount === 1 ? "" : "s"} past due.{" "}
+            <Link href="/invoices?status=overdue" className="underline">
+              Review overdue invoices
+            </Link>
+          </p>
+        ) : null}
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
           <Panel>
             <h2 className="mb-3 font-medium">Low stock</h2>
@@ -71,8 +84,13 @@ export default async function DashboardPage() {
                       {product.name}{" "}
                       <span className="text-xs">({product.sku})</span>
                     </span>
-                    <span>
-                      {product.stock_qty} left · alert at {product.low_stock_threshold}
+                    <span className="flex items-center gap-3">
+                      <span>
+                        {product.stock_qty} left · alert at {product.low_stock_threshold}
+                      </span>
+                      <Link href="/products?stock=low" className="underline">
+                        Restock
+                      </Link>
                     </span>
                   </li>
                 ))}

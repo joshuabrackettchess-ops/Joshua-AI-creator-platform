@@ -22,3 +22,24 @@ export function isLowStock(product: {
 }): boolean {
   return product.stock_qty <= product.low_stock_threshold;
 }
+
+export function matchesQuery(
+  query: string,
+  ...values: Array<string | number | null | undefined>
+): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return values.some((value) =>
+    String(value ?? "")
+      .toLowerCase()
+      .includes(needle),
+  );
+}
+
+export function isOverdue(invoice: {
+  status: string;
+  due_at: string | null;
+}): boolean {
+  if (invoice.status !== "unpaid" || !invoice.due_at) return false;
+  return new Date(invoice.due_at).getTime() < Date.now();
+}

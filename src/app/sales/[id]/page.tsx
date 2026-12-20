@@ -43,7 +43,7 @@ export default async function SaleDetailPage({
         {invoice ? (
           <p className="mt-2 text-sm">
             Invoice{" "}
-            <Link href="/invoices" className="underline">
+            <Link href={`/invoices/${invoice.id}`} className="underline">
               {invoice.invoice_number}
             </Link>{" "}
             is {invoice.status}.
