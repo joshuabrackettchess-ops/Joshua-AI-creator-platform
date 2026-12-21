@@ -367,8 +367,8 @@ async function fillCedarOperations() {
         if (!(day < 3 && sale === 0)) {
           await sql(
             `insert into payments (company_id, order_id, invoice_id, method, amount, created_at)
-             values ($1,$2,$3,$4,$5, now() - ($6::int * interval '1 day') - interval '5 hours')`,
-            [companyId, order[0].id, invoice[0].id, sale === 1 ? "card" : "cash", total, day],
+             values ($1,$2,$3,$4,$5, now() - ($6::int * interval '1 day') - ($7::int * interval '47 minutes'))`,
+            [companyId, order[0].id, invoice[0].id, sale === 1 ? "card" : "cash", total, day, sale + 2],
           );
         }
       }

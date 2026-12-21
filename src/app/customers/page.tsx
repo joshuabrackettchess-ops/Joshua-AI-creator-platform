@@ -19,24 +19,7 @@ export default async function CustomersPage() {
         title="Customers"
         description="Keep names, contact details, and notes for the people who buy from this company."
       />
-      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
-        <Panel>
-          <h2 className="mb-3 font-medium">Add customer</h2>
-          <ActionForm action={createCustomerAction} submitLabel="Add customer">
-            <Field label="Name">
-              <input className={inputClass} name="name" required />
-            </Field>
-            <Field label="Email">
-              <input className={inputClass} name="email" type="email" />
-            </Field>
-            <Field label="Phone">
-              <input className={inputClass} name="phone" />
-            </Field>
-            <Field label="Notes">
-              <textarea className={inputClass} name="notes" rows={3} />
-            </Field>
-          </ActionForm>
-        </Panel>
+      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
         <Panel>
           <DataTable
             exportName="customers"
@@ -58,6 +41,23 @@ export default async function CustomersPage() {
               },
             }))}
           />
+        </Panel>
+        <Panel>
+          <h2 className="mb-3 font-medium">Add customer</h2>
+          <ActionForm action={createCustomerAction} submitLabel="Add customer">
+            <Field label="Name">
+              <input className={inputClass} name="name" required />
+            </Field>
+            <Field label="Email">
+              <input className={inputClass} name="email" type="email" />
+            </Field>
+            <Field label="Phone">
+              <input className={inputClass} name="phone" />
+            </Field>
+            <Field label="Notes">
+              <textarea className={inputClass} name="notes" rows={3} />
+            </Field>
+          </ActionForm>
         </Panel>
       </div>
     </>

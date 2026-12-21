@@ -35,7 +35,40 @@ export default async function ProductsPage() {
           </Link>
         }
       />
-      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
+      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+        <Panel>
+          <DataTable
+            exportName="products"
+            emptyTitle="No matching products"
+            emptyBody="Add a product, or clear the search."
+            filters={[
+              { value: "low stock", label: "Low stock" },
+              { value: "in stock", label: "In stock" },
+            ]}
+            columns={[
+              { key: "name", label: "Product" },
+              { key: "sku", label: "SKU" },
+              { key: "category", label: "Category" },
+              { key: "price", label: "Price", align: "right" },
+              { key: "stock", label: "Stock", align: "right" },
+              { key: "status", label: "Status" },
+            ]}
+            rows={products.map((product) => ({
+              id: String(product.id),
+              href: `/products/${product.id}`,
+              search: `${product.name} ${product.sku} ${product.barcode ?? ""} ${product.category ?? ""}`,
+              status: isLowStock(product) ? "low stock" : "in stock",
+              cells: {
+                name: product.name,
+                sku: product.sku,
+                category: product.category ?? "—",
+                price: money(product.unit_price),
+                stock: String(product.stock_qty),
+                status: isLowStock(product) ? "low stock" : "in stock",
+              },
+            }))}
+          />
+        </Panel>
         <Panel>
           <h2 className="mb-3 font-medium">Add product</h2>
           <ActionForm action={createProductAction} submitLabel="Add product">
@@ -63,37 +96,6 @@ export default async function ProductsPage() {
               />
             </Field>
           </ActionForm>
-        </Panel>
-        <Panel>
-          <DataTable
-            exportName="products"
-            emptyTitle="No matching products"
-            emptyBody="Add a product, or clear the search."
-            filters={[
-              { value: "low stock", label: "Low stock" },
-              { value: "in stock", label: "In stock" },
-            ]}
-            columns={[
-              { key: "name", label: "Product" },
-              { key: "sku", label: "SKU" },
-              { key: "price", label: "Price", align: "right" },
-              { key: "stock", label: "Stock", align: "right" },
-              { key: "status", label: "Status" },
-            ]}
-            rows={products.map((product) => ({
-              id: String(product.id),
-              href: `/products/${product.id}`,
-              search: `${product.name} ${product.sku} ${product.barcode ?? ""} ${product.category ?? ""}`,
-              status: isLowStock(product) ? "low stock" : "in stock",
-              cells: {
-                name: product.name,
-                sku: product.sku,
-                price: money(product.unit_price),
-                stock: String(product.stock_qty),
-                status: isLowStock(product) ? "low stock" : "in stock",
-              },
-            }))}
-          />
         </Panel>
       </div>
     </>
