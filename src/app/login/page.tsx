@@ -1,49 +1,64 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
-import { Field, Panel, inputClass } from "@/components/ui";
-import { loginAction } from "@/lib/platform-actions";
+import { Field, inputClass } from "@/components/ui";
+import { demoLoginAction, loginAction } from "@/lib/platform-actions";
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.1fr_0.9fr]">
-      <section className="hidden bg-[#0b1f3a] px-12 py-16 text-white lg:flex lg:flex-col lg:justify-between">
+    <div className="login-screen">
+      <section className="login-brand">
         <div>
-          <p className="text-xs uppercase tracking-[0.18em] text-[#8ea0b8]">Business OS</p>
-          <h1 className="mt-6 max-w-md text-4xl font-semibold leading-tight">
-            One operating system for every kind of business.
-          </h1>
-          <p className="mt-4 max-w-md text-sm leading-6 text-[#c5d2e3]">
-            Inventory, sales, purchasing, people, and finance in a single professional workspace.
+          <p className="login-kicker">Business OS</p>
+          <h1>The operating system for a serious company.</h1>
+          <p className="login-lead">
+            Sales, inventory, purchasing, people, and finance in one private workspace.
           </p>
         </div>
-        <p className="text-sm text-[#8ea0b8]">Secure sign-in for owners and staff.</p>
-      </section>
-      <section className="flex items-center justify-center px-4 py-10">
-        <Panel className="w-full max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-            Welcome back
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold">Sign in</h1>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            Test accounts: owner@northwind.local / northwind-demo, or owner@cedarandco.test / cedar-demo
-          </p>
-          <div className="mt-5">
-            <ActionForm action={loginAction} submitLabel="Sign in">
-              <Field label="Email">
-                <input className={inputClass} name="email" type="email" required />
-              </Field>
-              <Field label="Password">
-                <input className={inputClass} name="password" type="password" required />
-              </Field>
-            </ActionForm>
+        <dl className="login-points">
+          <div>
+            <dt>Showroom</dt>
+            <dd>Cedar & Co. Furniture</dd>
           </div>
-          <p className="mt-4 text-sm">
-            New business?{" "}
-            <Link href="/setup" className="text-[var(--accent)]">
-              Start setup
-            </Link>
+          <div>
+            <dt>Market</dt>
+            <dd>Northwind Market</dd>
+          </div>
+        </dl>
+      </section>
+      <section className="login-panel">
+        <div className="login-card">
+          <p className="login-kicker">Welcome back</p>
+          <h2>Sign in</h2>
+          <p className="login-copy">Use a prepared business, or enter your own account.</p>
+          <div className="login-demos">
+            <form action={demoLoginAction}>
+              <input type="hidden" name="account" value="cedar" />
+              <button className="demo-choice" type="submit">
+                <span>Cedar & Co. Furniture</span>
+                <small>Furniture showroom · Maya Chen</small>
+              </button>
+            </form>
+            <form action={demoLoginAction}>
+              <input type="hidden" name="account" value="northwind" />
+              <button className="demo-choice" type="submit">
+                <span>Northwind Market</span>
+                <small>Neighborhood retail · Owner</small>
+              </button>
+            </form>
+          </div>
+          <div className="login-divider">or sign in with email</div>
+          <ActionForm action={loginAction} submitLabel="Sign in">
+            <Field label="Email">
+              <input className={inputClass} name="email" type="email" required />
+            </Field>
+            <Field label="Password">
+              <input className={inputClass} name="password" type="password" required />
+            </Field>
+          </ActionForm>
+          <p className="login-foot">
+            New business? <Link href="/setup">Start setup</Link>
           </p>
-        </Panel>
+        </div>
       </section>
     </div>
   );

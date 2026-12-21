@@ -177,7 +177,7 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <p className="mt-3 text-[26px] font-semibold tracking-tight">{value}</p>
+      <p className="mt-3 text-[28px] font-semibold tracking-tight">{value}</p>
       <div className="mt-2 flex items-center gap-2 text-xs">
         {delta == null ? (
           <span className="text-[var(--muted)]">{hint ?? "Current period"}</span>

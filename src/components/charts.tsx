@@ -52,7 +52,7 @@ export function TrendChart({
             {coords[active].label}: {display(coords[active].value)}
           </p>
         ) : (
-          <p className="text-sm text-[var(--muted)]">Hover a point for details</p>
+          <p className="text-sm text-[var(--muted)]">Selected period</p>
         )}
       </div>
       {points.length === 0 ? (
@@ -101,12 +101,12 @@ export function BarChart({
           {active ? `${active}` : "Hover a bar for details"}
         </p>
       </div>
-      <div className="flex h-48 items-end gap-2">
+      <div className="flex h-48 min-w-0 items-end gap-2 overflow-hidden">
         {points.map((point) => (
           <button
             key={point.label}
             type="button"
-            className="flex h-full flex-1 flex-col items-center justify-end gap-2"
+            className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"
             onMouseEnter={() => setActive(`${point.label}: ${point.value}`)}
             onMouseLeave={() => setActive(null)}
           >

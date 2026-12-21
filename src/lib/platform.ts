@@ -640,6 +640,19 @@ export async function inventoryValue(companyId: number) {
   return num(rows[0]?.total);
 }
 
+function fillDailySeries(days: number, rows: Array<{ day: string; total: string }>) {
+  const totals = new Map(rows.map((row) => [row.day, num(row.total)]));
+  const points = [];
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() - offset);
+    const key = date.toISOString().slice(0, 10);
+    points.push({ label: key.slice(5), value: totals.get(key) ?? 0 });
+  }
+  return points;
+}
+
 function pctChange(current: number, previous: number) {
   if (previous === 0) return current === 0 ? 0 : 100;
   return ((current - previous) / previous) * 100;
@@ -741,8 +754,8 @@ export async function dashboardMetrics(companyId: number, days: number, location
     revenueDelta: pctChange(revenue, prevRevenue),
     expenseDelta: pctChange(expenseTotal, prevExpenseTotal),
     orderDelta: pctChange(num(current[0]?.sales), num(previous[0]?.sales)),
-    series: series.map((row) => ({ label: row.day.slice(5), value: num(row.total) })),
-    expenseSeries: expenseSeries.map((row) => ({ label: row.day.slice(5), value: num(row.total) })),
+    series: fillDailySeries(days, series),
+    expenseSeries: fillDailySeries(days, expenseSeries),
     topProducts: topProducts.map((row) => ({ label: row.name, value: num(row.quantity) })),
   };
 }

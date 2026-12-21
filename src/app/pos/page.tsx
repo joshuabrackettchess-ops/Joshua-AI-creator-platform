@@ -20,7 +20,7 @@ export default async function PosPage() {
       <PageHeader
         eyebrow="Sales"
         title="Point of sale"
-        description={`Scan or search a barcode or SKU, take payment, and record the sale. Tax: ${business?.tax_name ?? "Tax"} ${business?.tax_rate ?? 0}%.`}
+        description={`Scan or search a barcode or SKU, take payment, and record the sale. Tax: ${business?.tax_name ?? "Tax"} ${Number(business?.tax_rate ?? 0).toFixed(1)}%.`}
       />
       <div className="grid items-start gap-4 xl:grid-cols-[1.2fr_0.8fr]">
         <Panel>

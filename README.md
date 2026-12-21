@@ -26,6 +26,8 @@ Sign in with a demo account, or create a new business from `/setup`.
 - Northwind Market: `owner@northwind.local` / `northwind-demo`
 - Cedar & Co. Furniture test business: `owner@cedarandco.test` / `cedar-demo`
 
+The sign-in page also has one-click buttons for both businesses.
+
 This version records real sales, payments, stock movements, purchase receipts, expenses, time clock entries, and work orders. It is a working foundation, not every enterprise feature in a full ERP. Camera barcode scanning, PDF email delivery, and hosted Supabase Auth still need a dedicated backend project.
 
 ## Persistence modes

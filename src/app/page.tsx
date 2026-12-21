@@ -45,7 +45,7 @@ export default async function DashboardPage({
         <PageHeader
           eyebrow="Overview"
           title={company.name}
-          description="Sales, profit estimates, inventory, and alerts for this business."
+          description="A private view of revenue, inventory, open work, and the people on the floor."
           action={
             <div className="flex flex-wrap items-center gap-2">
               <form method="get" className="flex items-center gap-2">

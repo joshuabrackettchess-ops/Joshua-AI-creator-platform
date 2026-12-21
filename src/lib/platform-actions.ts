@@ -50,6 +50,18 @@ export async function loginAction(
   }
 }
 
+export async function demoLoginAction(formData: FormData) {
+  const account = text(formData, "account");
+  const credentials =
+    account === "northwind"
+      ? { email: "owner@northwind.local", password: "northwind-demo" }
+      : { email: "owner@cedarandco.test", password: "cedar-demo" };
+  const user = await login(credentials.email, credentials.password);
+  const store = await cookies();
+  store.set(COMPANY_COOKIE, String(user.company_id), { path: "/" });
+  redirect("/");
+}
+
 export async function logoutAction() {
   await logout();
   redirect("/login");

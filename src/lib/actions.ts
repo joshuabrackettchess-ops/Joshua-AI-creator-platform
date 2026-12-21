@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { COMPANY_COOKIE, readCompanyCookie } from "./company-cookie";
+import { COMPANY_COOKIE } from "./company-cookie";
 import {
   createCompany,
   createCustomer,
@@ -12,7 +12,6 @@ import {
   deleteCustomer,
   deleteProduct,
   getCompany,
-  listCompanies,
   restockProduct,
   setInvoiceStatus,
   updateCompany,
@@ -38,14 +37,8 @@ function refresh() {
 export async function requireCompanyId(): Promise<number> {
   const { getSessionUser } = await import("./auth");
   const user = await getSessionUser();
-  if (user) return user.company_id;
-  const companies = await listCompanies();
-  const cookieId = await readCompanyCookie();
-  if (cookieId && companies.some((company) => company.id === cookieId)) {
-    return cookieId;
-  }
-  if (companies[0]) return companies[0].id;
-  throw new Error("Create a company to get started.");
+  if (!user) redirect("/login");
+  return user.company_id;
 }
 
 export async function selectCompany(formData: FormData) {

@@ -17,7 +17,6 @@ export function ShellFrame({
   companyId,
   sections,
   theme,
-  persistence,
   logout,
   setLocation,
   setCompany,
@@ -34,7 +33,6 @@ export function ShellFrame({
   companyId: number;
   sections: NavSection[];
   theme: "light" | "dark";
-  persistence: string;
   logout: () => Promise<void>;
   setLocation: (formData: FormData) => Promise<void>;
   setCompany: (formData: FormData) => Promise<void>;
@@ -57,13 +55,14 @@ export function ShellFrame({
             )}
           </div>
           <div className="brand-copy min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#8ea0b8]">Business OS</p>
+            <p className="text-[11px] uppercase tracking-[0.14em] text-[#b7aa98]">Business OS</p>
             <p className="truncate text-sm font-semibold">{businessName}</p>
           </div>
         </div>
         <NavLinks sections={sections} collapsed={collapsed} />
-        <div className="sidebar-foot px-4 pb-4 text-xs text-[#8ea0b8]">
-          Data: {persistence}
+        <div className="sidebar-foot">
+          <p>{userName}</p>
+          <span>{userRole}</span>
         </div>
       </aside>
 
@@ -78,7 +77,7 @@ export function ShellFrame({
             <div className="sidebar-brand">
               <div className="brand-mark">{businessName.slice(0, 1)}</div>
               <div>
-                <p className="text-[11px] uppercase tracking-[0.14em] text-[#8ea0b8]">Business OS</p>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-[#b7aa98]">Business OS</p>
                 <p className="text-sm font-semibold">{businessName}</p>
               </div>
             </div>
@@ -98,7 +97,7 @@ export function ShellFrame({
             <IconMenu className="h-4 w-4" />
           </button>
           <button
-            className="btn btn-secondary btn-icon hidden lg:inline-flex"
+            className="btn btn-secondary btn-icon desktop-only"
             type="button"
             onClick={() => setCollapsed((value) => !value)}
             aria-label="Collapse sidebar"

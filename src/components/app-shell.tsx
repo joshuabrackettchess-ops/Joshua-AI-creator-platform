@@ -1,4 +1,4 @@
-import { persistenceMode, sql } from "@/lib/db";
+import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
 import { getBusiness, listEnabledModules, listNotifications, refreshAlerts } from "@/lib/platform";
 import { logoutAction, setCompanyAction, setLocationAction } from "@/lib/platform-actions";
@@ -26,7 +26,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const enabled = new Set(enabledList);
   enabled.add("dashboard");
   const unread = notifications.filter((item) => !item.read_at).length;
-  const mode = persistenceMode();
   const theme = business?.theme === "dark" ? "dark" : "light";
 
   return (
@@ -42,7 +41,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       companyId={user.company_id}
       sections={buildNav(enabled)}
       theme={theme}
-      persistence={mode === "local" ? "local relational database" : mode}
       logout={logoutAction}
       setLocation={setLocationAction}
       setCompany={setCompanyAction}
