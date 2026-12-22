@@ -24,7 +24,7 @@ export default async function ReportsPage() {
         }
       />
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard label="Sales" value={String(reports.salesCount)} hint="Completed records" />
+        <StatCard label="Sales" value={String(reports.salesCount)} hint="Completed and delivered" />
         <StatCard label="Sales total" value={money(reports.salesTotal)} hint="Gross sales" />
         <StatCard label="Collected" value={money(reports.paidTotal)} hint="Paid invoices" />
         <StatCard label="Outstanding" value={money(reports.unpaidTotal)} hint="Unpaid invoices" />

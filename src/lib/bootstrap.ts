@@ -468,6 +468,20 @@ async function upgradeCedarDemo(companyId: number) {
     }
   }
 
+  if (showroom[0]?.id) {
+    await sql(
+      "update products set location_id = $2 where company_id = $1 and location_id is null",
+      [companyId, showroom[0].id],
+    );
+  }
+  if (warehouseId) {
+    await sql(
+      `update products set location_id = $2
+       where company_id = $1 and sku in ('CD-100', 'CD-210', 'CD-330')`,
+      [companyId, warehouseId],
+    );
+  }
+
   await sql("delete from notifications where company_id = $1 and title = 'Low stock'", [companyId]);
   const lowStockNotes = await sql<{ id: number; title: string }>(
     `select id, title from notifications

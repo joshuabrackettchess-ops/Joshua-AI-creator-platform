@@ -1,6 +1,6 @@
 import { DataTable } from "@/components/data-table";
 import { Banner, PageHeader, Panel } from "@/components/ui";
-import { isOverdue, money, when } from "@/lib/format";
+import { day, isOverdue, money } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { listInvoices } from "@/lib/store";
 
@@ -20,6 +20,7 @@ export default async function InvoicesPage() {
       />
       <Panel>
         <DataTable
+          defaultSortDir="desc"
           exportName="invoices"
           emptyTitle="No matching invoices"
           emptyBody="Record a sale, or clear the search and status filter."
@@ -42,11 +43,12 @@ export default async function InvoicesPage() {
               href: `/invoices/${invoice.id}`,
               search: `${invoice.invoice_number} ${invoice.customer_name ?? "Walk-in"} ${status}`,
               status,
+              sort: { invoice: String(invoice.id).padStart(8, "0"), due: invoice.due_at ?? "" },
               cells: {
                 invoice: invoice.invoice_number,
                 customer: invoice.customer_name ?? "Walk-in",
                 amount: money(invoice.amount),
-                due: when(invoice.due_at),
+                due: day(invoice.due_at),
                 status,
               },
             };

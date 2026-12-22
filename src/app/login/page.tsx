@@ -9,9 +9,9 @@ export default function LoginPage() {
       <section className="login-brand">
         <div>
           <p className="login-kicker">Business OS</p>
-          <h1>The operating system for a serious company.</h1>
+          <h1>Run the company from one quiet workspace.</h1>
           <p className="login-lead">
-            Sales, inventory, purchasing, people, and finance in one private workspace.
+            Sales, stock, purchasing, people, and money, ready for a business that opened this morning.
           </p>
         </div>
         <dl className="login-points">
@@ -29,7 +29,7 @@ export default function LoginPage() {
         <div className="login-card">
           <p className="login-kicker">Welcome back</p>
           <h2>Sign in</h2>
-          <p className="login-copy">Use a prepared business, or enter your own account.</p>
+          <p className="login-copy">Open a sample company, or sign in to your own.</p>
           <div className="login-demos">
             <form action={demoLoginAction}>
               <input type="hidden" name="account" value="cedar" />

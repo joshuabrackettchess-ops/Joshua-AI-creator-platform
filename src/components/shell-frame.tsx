@@ -55,21 +55,21 @@ export function ShellFrame({
             )}
           </div>
           <div className="brand-copy min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#b7aa98]">Business OS</p>
+            <p className="text-[11px] font-medium text-[var(--muted)]">Business OS</p>
             <p className="truncate text-sm font-semibold">{businessName}</p>
           </div>
         </div>
         <NavLinks sections={sections} collapsed={collapsed} />
         <div className="sidebar-foot">
           <p>{userName}</p>
-          <span>{userRole}</span>
+          <span className="capitalize">{userRole}</span>
         </div>
       </aside>
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
-            className="absolute inset-0 bg-[#0b1f3a]/50"
+            className="absolute inset-0 bg-[color-mix(in_srgb,var(--foreground)_40%,transparent)]"
             aria-label="Close navigation"
             onClick={() => setMobileOpen(false)}
           />
@@ -77,7 +77,7 @@ export function ShellFrame({
             <div className="sidebar-brand">
               <div className="brand-mark">{businessName.slice(0, 1)}</div>
               <div>
-                <p className="text-[11px] uppercase tracking-[0.14em] text-[#b7aa98]">Business OS</p>
+                <p className="text-[11px] font-medium text-[var(--muted)]">Business OS</p>
                 <p className="text-sm font-semibold">{businessName}</p>
               </div>
             </div>
@@ -89,7 +89,7 @@ export function ShellFrame({
       <div className="min-w-0">
         <header className="topbar no-print">
           <button
-            className="btn btn-secondary btn-icon lg:hidden"
+            className="btn btn-secondary btn-icon menu-toggle"
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation"
@@ -128,7 +128,7 @@ export function ShellFrame({
               </select>
             </form>
           ) : null}
-          <form action={setLocation} className="hidden md:block">
+          <form action={setLocation} className="min-w-0">
             <select
               className="field-control min-w-[140px]"
               name="location_id"
@@ -173,11 +173,11 @@ export function ShellFrame({
         <main className="page-main">{children}</main>
       </div>
 
-      <nav className="mobile-nav no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--line)] bg-[var(--panel)] px-2 py-2 lg:hidden">
-        <Link href="/" className="px-2 py-2 text-center text-xs">Dashboard</Link>
-        <Link href="/pos" className="px-2 py-2 text-center text-xs">POS</Link>
-        <Link href="/orders" className="px-2 py-2 text-center text-xs">Orders</Link>
-        <button className="px-2 py-2 text-center text-xs font-normal" type="button" onClick={() => setMobileOpen(true)}>
+      <nav className="mobile-nav no-print fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[var(--panel)] px-2 py-2">
+        <Link href="/" className="px-2 py-2 text-center text-xs font-medium">Home</Link>
+        <Link href="/pos" className="px-2 py-2 text-center text-xs font-medium">Sell</Link>
+        <Link href="/orders" className="px-2 py-2 text-center text-xs font-medium">Orders</Link>
+        <button className="px-2 py-2 text-center text-xs font-medium" type="button" onClick={() => setMobileOpen(true)}>
           More
         </button>
       </nav>

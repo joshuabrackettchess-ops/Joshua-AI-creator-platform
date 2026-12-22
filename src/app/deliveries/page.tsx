@@ -19,12 +19,15 @@ export default async function DeliveriesPage() {
       />
       <Panel>
         <DataTable
+          defaultSortDir="desc"
+          defaultSortKey="when"
           exportName="deliveries"
           emptyTitle="No delivery orders"
           emptyBody="Orders appear here when they are pending, ready, or delivered."
           filters={[
             { value: "pending", label: "Pending" },
             { value: "ready", label: "Ready" },
+            { value: "processing", label: "Processing" },
             { value: "delivered", label: "Delivered" },
           ]}
           columns={[
@@ -39,6 +42,7 @@ export default async function DeliveriesPage() {
             href: `/orders/${order.id}`,
             search: `${order.id} ${order.customer_name ?? "Walk-in"} ${order.status}`,
             status: order.status,
+            sort: { order: String(order.id).padStart(8, "0"), when: new Date(order.created_at).toISOString() },
             cells: {
               order: `#${order.id}`,
               customer: order.customer_name ?? "Walk-in",

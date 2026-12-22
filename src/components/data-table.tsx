@@ -16,6 +16,7 @@ export type TableRow = {
   search: string;
   status?: string;
   cells: Record<string, string>;
+  sort?: Record<string, string>;
 };
 
 export function DataTable({
@@ -25,6 +26,8 @@ export function DataTable({
   exportName,
   emptyTitle,
   emptyBody,
+  defaultSortDir = "asc",
+  defaultSortKey,
 }: {
   columns: TableColumn[];
   rows: TableRow[];
@@ -32,14 +35,16 @@ export function DataTable({
   exportName: string;
   emptyTitle: string;
   emptyBody: string;
+  defaultSortDir?: "asc" | "desc";
+  defaultSortKey?: string;
 }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
-  const [sortKey, setSortKey] = useState(columns[0]?.key ?? "id");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [sortKey, setSortKey] = useState(defaultSortKey ?? columns[0]?.key ?? "id");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">(defaultSortDir);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
-  const pageSize = 10;
+  const pageSize = 25;
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -49,11 +54,15 @@ export function DataTable({
       return true;
     });
     next.sort((a, b) => {
-      const left = a.cells[sortKey] ?? "";
-      const right = b.cells[sortKey] ?? "";
+      const left = a.sort?.[sortKey] ?? a.cells[sortKey] ?? "";
+      const right = b.sort?.[sortKey] ?? b.cells[sortKey] ?? "";
       const leftNum = Number(String(left).replace(/[^0-9.-]/g, ""));
       const rightNum = Number(String(right).replace(/[^0-9.-]/g, ""));
-      const numeric = Number.isFinite(leftNum) && Number.isFinite(rightNum) && /[0-9]/.test(left) && /[0-9]/.test(right);
+      const numeric =
+        Number.isFinite(leftNum) &&
+        Number.isFinite(rightNum) &&
+        /^[$0-9,.\s-]+$/.test(left) &&
+        /^[$0-9,.\s-]+$/.test(right);
       const result = numeric ? leftNum - rightNum : left.localeCompare(right);
       return sortDir === "asc" ? result : -result;
     });

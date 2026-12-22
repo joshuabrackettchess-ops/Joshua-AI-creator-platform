@@ -12,15 +12,13 @@ export function PageHeader({
   eyebrow?: string;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow ? (
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-            {eyebrow}
-          </p>
+          <p className="mb-1 text-[11px] font-medium text-[var(--muted)]">{eyebrow}</p>
         ) : null}
-        <h1 className="text-[28px] font-semibold tracking-tight">{title}</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--muted)]">{description}</p>
+        <h1 className="text-[22px] font-semibold tracking-tight">{title}</h1>
+        <p className="mt-1 max-w-2xl text-[13px] leading-5 text-[var(--muted)]">{description}</p>
       </div>
       {action}
     </div>
@@ -45,9 +43,9 @@ export function EmptyState({
   body: string;
 }) {
   return (
-    <div className="rounded-[10px] border border-dashed border-[var(--line)] bg-[var(--panel-2)] px-4 py-10 text-center">
-      <p className="font-medium">{title}</p>
-      <p className="mt-1 text-sm text-[var(--muted)]">{body}</p>
+    <div className="px-4 py-10 text-center">
+      <p className="text-sm font-semibold">{title}</p>
+      <p className="mx-auto mt-1 max-w-md text-[13px] text-[var(--muted)]">{body}</p>
     </div>
   );
 }
@@ -148,7 +146,7 @@ export function StatusBadge({ value }: { value: string }) {
   const key = value.toLowerCase();
   return (
     <span className={`status-pill ${STATUS_TONES[key] ?? "bg-[var(--panel-2)] text-[var(--muted)]"}`}>
-      {value}
+      {value.replaceAll("_", " ")}
     </span>
   );
 }
@@ -158,36 +156,43 @@ export function StatCard({
   value,
   hint,
   delta,
+  deltaTone = "up-good",
   icon,
 }: {
   label: string;
   value: string;
   hint?: string;
   delta?: number | null;
+  deltaTone?: "up-good" | "up-bad";
   icon?: ReactNode;
 }) {
-  const positive = (delta ?? 0) >= 0;
+  const rising = (delta ?? 0) > 0.5;
+  const falling = (delta ?? 0) < -0.5;
+  const good = deltaTone === "up-bad" ? falling : rising;
+  const bad = deltaTone === "up-bad" ? rising : falling;
   return (
     <article className="card p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm text-[var(--muted)]">{label}</p>
+        <p className="text-[13px] text-[var(--muted)]">{label}</p>
         {icon ? (
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]">
+          <span className="grid h-8 w-8 place-items-center rounded-md bg-[var(--panel-2)] text-[var(--muted)]">
             {icon}
           </span>
         ) : null}
       </div>
-      <p className="mt-3 text-[28px] font-semibold tracking-tight">{value}</p>
+      <p className="mt-3 text-[28px] font-semibold tracking-tight tabular">{value}</p>
       <div className="mt-2 flex items-center gap-2 text-xs">
         {delta == null ? (
           <span className="text-[var(--muted)]">{hint ?? "Current period"}</span>
+        ) : Math.abs(delta) <= 0.5 ? (
+          <span className="text-[var(--muted)]">{hint ?? "Flat vs previous period"}</span>
         ) : (
           <>
-            <span className={positive ? "text-[var(--success)]" : "text-[var(--danger)]"}>
-              {positive ? "+" : ""}
-              {delta.toFixed(1)}%
+            <span className={good ? "text-[var(--success)]" : bad ? "text-[var(--danger)]" : "text-[var(--muted)]"}>
+              {delta > 0 ? "+" : ""}
+              {delta.toFixed(0)}%
             </span>
-            <span className="text-[var(--muted)]">vs previous period</span>
+            <span className="text-[var(--muted)]">{hint ?? "vs previous period"}</span>
           </>
         )}
       </div>

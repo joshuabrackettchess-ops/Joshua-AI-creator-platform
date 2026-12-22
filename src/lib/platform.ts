@@ -640,21 +640,41 @@ export async function inventoryValue(companyId: number) {
   return num(rows[0]?.total);
 }
 
+function localDayKey(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function shiftDayKey(key: string, offset: number) {
+  const date = new Date(`${key}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
 function fillDailySeries(days: number, rows: Array<{ day: string; total: string }>) {
   const totals = new Map(rows.map((row) => [row.day, num(row.total)]));
+  const today = localDayKey();
   const points = [];
   for (let offset = days - 1; offset >= 0; offset -= 1) {
-    const date = new Date();
-    date.setUTCHours(12, 0, 0, 0);
-    date.setUTCDate(date.getUTCDate() - offset);
-    const key = date.toISOString().slice(0, 10);
-    points.push({ label: key.slice(5), value: totals.get(key) ?? 0 });
+    const key = shiftDayKey(today, -offset);
+    points.push({
+      label: offset === 0 ? "Today" : key.slice(5),
+      value: totals.get(key) ?? 0,
+      incomplete: offset === 0,
+    });
+  }
+  if (points.length > 1 && points[points.length - 1]?.value === 0) {
+    return points.slice(0, -1);
   }
   return points;
 }
 
 function pctChange(current: number, previous: number) {
-  if (previous === 0) return current === 0 ? 0 : 100;
+  if (previous === 0) return null;
   return ((current - previous) / previous) * 100;
 }
 
@@ -668,7 +688,8 @@ export async function dashboardMetrics(companyId: number, days: number, location
      from orders
      where company_id = $1
        and status in ('completed','delivered')
-       and created_at >= now() - ($2::int * interval '1 day')
+       and (created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
        ${locationClause}`,
     params,
   );
@@ -677,8 +698,10 @@ export async function dashboardMetrics(companyId: number, days: number, location
      from orders
      where company_id = $1
        and status in ('completed','delivered')
-       and created_at >= now() - ($2::int * interval '2 day')
-       and created_at < now() - ($2::int * interval '1 day')
+       and (created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int * 2 - 1))
+       and (created_at at time zone 'America/Los_Angeles')::date
+         < ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
        ${locationId ? "and location_id = $3" : ""}`,
     params,
   );
@@ -695,15 +718,16 @@ export async function dashboardMetrics(companyId: number, days: number, location
     [companyId, days],
   );
   const series = await sql<{ day: string; total: string }>(
-    `select to_char(created_at::date, 'YYYY-MM-DD') as day,
+    `select to_char((created_at at time zone 'America/Los_Angeles')::date, 'YYYY-MM-DD') as day,
             coalesce(sum(total),0)::text as total
      from orders
      where company_id = $1
        and status in ('completed','delivered')
-       and created_at >= now() - ($2::int * interval '1 day')
+       and (created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
        ${locationClause}
-     group by created_at::date
-     order by created_at::date`,
+     group by 1
+     order by 1`,
     params,
   );
   const expenseSeries = await sql<{ day: string; total: string }>(
@@ -721,7 +745,8 @@ export async function dashboardMetrics(companyId: number, days: number, location
      join products p on p.id = i.product_id
      where o.company_id = $1
        and o.status in ('completed','delivered')
-       and o.created_at >= now() - ($2::int * interval '1 day')
+       and (o.created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
      group by p.name
      order by sum(i.quantity) desc
      limit 6`,
@@ -751,6 +776,10 @@ export async function dashboardMetrics(companyId: number, days: number, location
     customers: num(customers[0]?.count),
     pending: num(pending[0]?.count),
     onClock: num(employees[0]?.count),
+    previousRevenue: prevRevenue,
+    previousOrders: num(previous[0]?.sales),
+    averageSale: num(current[0]?.orders) ? revenue / num(current[0]?.orders) : 0,
+    periodProfit: revenue - expenseTotal,
     revenueDelta: pctChange(revenue, prevRevenue),
     expenseDelta: pctChange(expenseTotal, prevExpenseTotal),
     orderDelta: pctChange(num(current[0]?.sales), num(previous[0]?.sales)),
@@ -778,8 +807,8 @@ export async function globalSearch(companyId: number, query: string) {
        order by name limit 8`,
       [companyId, needle],
     ),
-    sql<{ id: number; status: string; total: string }>(
-      `select distinct o.id, o.status, o.total::text
+    sql<{ id: number; status: string; total: string; customer_name: string | null; created_at: string }>(
+      `select distinct o.id, o.status, o.total::text, c.name as customer_name, o.created_at::text
        from orders o
        left join customers c on c.id = o.customer_id
        left join order_items i on i.order_id = o.id

@@ -26,6 +26,8 @@ export default async function SalesPage() {
       />
       <Panel>
         <DataTable
+          defaultSortDir="desc"
+          defaultSortKey="when"
           exportName="sales"
           emptyTitle="No matching sales"
           emptyBody="Record a sale to update stock and generate an invoice."
@@ -41,6 +43,7 @@ export default async function SalesPage() {
             href: `/sales/${order.id}`,
             search: `${order.id} ${order.customer_name ?? "Walk-in"} ${order.status}`,
             status: order.status,
+            sort: { sale: String(order.id).padStart(8, "0"), when: new Date(order.created_at).toISOString() },
             cells: {
               sale: `#${order.id}`,
               customer: order.customer_name ?? "Walk-in",

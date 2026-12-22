@@ -12,17 +12,19 @@ export default async function NotificationsPage() {
       <PageHeader
         eyebrow="Workspace"
         title="Notifications"
-        description="Low-stock alerts, overdue invoices, and order activity."
+        description="Stock, deliveries, and invoices that need a decision."
       />
       <Panel>
         {notifications.length === 0 ? (
-          <EmptyState title="No notifications" body="Alerts appear here when stock is low or invoices are overdue." />
+          <EmptyState title="You’re caught up" body="Alerts appear here when stock is low or invoices are overdue." />
         ) : (
           <ul className="divide-y divide-[var(--line)] text-sm">
             {notifications.map((item) => (
               <li key={item.id} className="py-3">
                 <p className="font-medium">{item.title}</p>
-                <p className="text-[var(--muted)]">{item.body} · {when(item.created_at)}</p>
+                <p className="text-[var(--muted)]">
+                  {item.body} · {when(item.created_at)}
+                </p>
               </li>
             ))}
           </ul>

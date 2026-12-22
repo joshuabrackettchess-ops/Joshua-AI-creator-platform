@@ -16,6 +16,8 @@ export default async function OrdersPage() {
       />
       <Panel>
         <DataTable
+          defaultSortDir="desc"
+          defaultSortKey="when"
           exportName="orders"
           emptyTitle="No orders yet"
           emptyBody="Record a sale from Point of sale."
@@ -39,6 +41,7 @@ export default async function OrdersPage() {
             href: `/orders/${order.id}`,
             search: `${order.id} ${order.customer_name ?? "Walk-in"} ${order.status}`,
             status: order.status,
+            sort: { order: String(order.id).padStart(8, "0"), when: new Date(order.created_at).toISOString() },
             cells: {
               order: `#${order.id}`,
               customer: order.customer_name ?? "Walk-in",

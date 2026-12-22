@@ -561,6 +561,7 @@ export async function getReports(companyId: number): Promise<{
   ]);
   const unpaid = invoices.filter((invoice) => invoice.status === "unpaid");
   const paid = invoices.filter((invoice) => invoice.status === "paid");
+  const completed = orders.filter((order) => order.status === "completed" || order.status === "delivered");
 
   let topProducts: Array<{
     name: string;
@@ -570,7 +571,7 @@ export async function getReports(companyId: number): Promise<{
   }> = [];
 
   if (persistenceMode() === "supabase") {
-    const orderIds = orders.map((order) => order.id);
+    const orderIds = completed.map((order) => order.id);
     if (orderIds.length > 0) {
       const { data, error } = await getSupabaseAdmin()
         .from("order_items")
@@ -616,6 +617,7 @@ export async function getReports(companyId: number): Promise<{
        join orders o on o.id = i.order_id
        join products p on p.id = i.product_id
        where o.company_id = $1
+         and o.status in ('completed', 'delivered')
        group by p.id, p.name, p.sku
        order by revenue desc`,
       [companyId],
@@ -629,8 +631,8 @@ export async function getReports(companyId: number): Promise<{
   }
 
   return {
-    salesCount: orders.length,
-    salesTotal: orders.reduce((sum, order) => sum + num(order.total), 0),
+    salesCount: completed.length,
+    salesTotal: completed.reduce((sum, order) => sum + num(order.total), 0),
     paidTotal: paid.reduce((sum, invoice) => sum + num(invoice.amount), 0),
     unpaidTotal: unpaid.reduce((sum, invoice) => sum + num(invoice.amount), 0),
     overdue: unpaid.filter(
