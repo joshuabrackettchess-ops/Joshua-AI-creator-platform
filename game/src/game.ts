@@ -24,7 +24,7 @@ import {
 import { buildArena, createBallMesh, type Arena } from "./court";
 import { emptyLine, ROSTERS, type BoxLine, type Position, type Ratings } from "./roster";
 
-type Phase = "menu" | "tipoff" | "playing" | "whistle" | "freethrow" | "quarter" | "halftime" | "over";
+type Phase = "menu" | "tipoff" | "playing" | "whistle" | "dead" | "freethrow" | "quarter" | "halftime" | "over";
 type BallMode = "held" | "pass" | "shot" | "loose";
 type CameraMode = "broadcast" | "follow";
 type ShotKind = "jumper" | "layup" | "dunk" | "free";
@@ -139,6 +139,11 @@ export class RimlineGame {
   private lastBounceSound = 0;
   private cameraMode: CameraMode = "follow";
   private shootLocked = false;
+  private deadBallTimer = 0;
+  private inboundAfter: TeamId | null = null;
+  private looseAge = 0;
+  private reboundHold = 0;
+  private missNoted = false;
   private pendingEnd = false;
   private tipTimer = 0;
   private tipHome = 0;
@@ -398,6 +403,7 @@ export class RimlineGame {
     this.arena.updateNets(dt);
     if (this.phase === "tipoff") this.updateTipoff(dt);
     else if (this.phase === "playing") this.updateClockedPlay(dt, rawDt);
+    else if (this.phase === "dead") this.updateDeadBall(dt);
     else if (this.phase === "freethrow") this.updateFreeThrow(dt);
     else if (this.phase === "whistle" || this.phase === "quarter" || this.phase === "halftime") {
       this.whistleTimer -= dt;
@@ -446,7 +452,7 @@ export class RimlineGame {
       this.quarterClock = 0;
       this.pendingEnd = true;
     }
-    if (this.pendingEnd && (this.ballMode === "held" || this.ballMode === "loose")) {
+    if (this.pendingEnd && this.ballMode === "held") {
       this.endPeriod();
       return;
     }
@@ -496,8 +502,40 @@ export class RimlineGame {
   private beginWhistle(next: TeamId): void {
     this.phase = "whistle";
     this.whistleTimer = 1.25;
+    this.deadBallTimer = 0;
+    this.inboundAfter = null;
     this.audio.whistle();
     this.resetPossession(next, false);
+  }
+
+  private holdDeadBall(next: TeamId, seconds: number): void {
+    this.phase = "dead";
+    this.deadBallTimer = seconds;
+    this.inboundAfter = next;
+    this.holderId = null;
+    this.ballMode = "loose";
+  }
+
+  private updateDeadBall(dt: number): void {
+    this.deadBallTimer -= dt;
+    this.ballVel.y += GRAVITY * dt;
+    this.ballPos.addScaledVector(this.ballVel, dt);
+    if (this.ballPos.y < BALL_RADIUS) {
+      this.ballPos.y = BALL_RADIUS;
+      if (this.ballVel.y < 0) this.ballVel.y *= -0.42;
+      this.ballVel.x *= 0.8;
+      this.ballVel.z *= 0.8;
+    }
+    this.updateCamera(dt);
+    this.syncViews(dt);
+    if (this.deadBallTimer > 0) return;
+    const next = this.inboundAfter ?? (this.shotTeam === "home" ? "away" : "home");
+    this.inboundAfter = null;
+    if (this.pendingEnd) {
+      this.endPeriod();
+      return;
+    }
+    this.beginWhistle(next);
   }
 
   private updatePlay(dt: number): void {
@@ -638,7 +676,7 @@ export class RimlineGame {
       p.contesting = p.team !== this.possession && holder !== null && dist2(p.pos, holder.pos) < 1.7;
     }
 
-    if (holder && holder.id !== this.userId && holder.team === this.possession && this.ballMode === "held" && this.aiThink <= 0) {
+    if (this.reboundHold <= 0 && holder && holder.id !== this.userId && holder.team === this.possession && this.ballMode === "held" && this.aiThink <= 0) {
       this.aiThink = 0.28 + Math.random() * 0.22;
       this.aiDecide(holder);
     }
@@ -934,7 +972,13 @@ export class RimlineGame {
     this.ballMode = "held";
     this.pass = null;
     if (changed) this.shotClock = SHOT_CLOCK;
-    if (looseBoard && !steal) p.stats.reb += 1;
+    if (looseBoard && !steal) {
+      p.stats.reb += 1;
+      const kind = p.team === this.shotTeam ? "offensive rebound" : "defensive rebound";
+      this.note(`${p.last} ${kind}`);
+      this.reboundHold = 2.3;
+      p.vel.set(0, 0, 0);
+    }
     this.switchedManually = false;
     if (p.team === "home") this.userId = p.id;
   }
@@ -979,6 +1023,8 @@ export class RimlineGame {
     this.shooterId = shooter.id;
     this.scoredThisFlight = false;
     this.shotAge = 0;
+    this.looseAge = 0;
+    this.missNoted = false;
     this.lastTouch = shooter.team;
     shooter.action = dunk ? "dunk" : layup ? "layup" : "shoot";
     shooter.shootTimer = dunk ? 0.55 : 0.42;
@@ -1052,7 +1098,14 @@ export class RimlineGame {
           this.lastBounceSound = this.elapsed;
           this.audio.bounce();
         }
-        if (this.ballMode === "shot" && Math.abs(this.ballVel.y) < 2.2) this.ballMode = "loose";
+        if (this.ballMode === "shot" && Math.abs(this.ballVel.y) < 2.2) {
+          this.ballMode = "loose";
+          this.looseAge = 0;
+          if (!this.missNoted) {
+            this.missNoted = true;
+            this.note("Miss");
+          }
+        }
       }
       if (this.collideHoops()) return;
     }
@@ -1067,9 +1120,10 @@ export class RimlineGame {
       return;
     }
 
+    if (this.ballMode === "loose") this.looseAge += dt;
     if (this.ballMode === "loose" || (this.ballMode === "shot" && this.ballPos.y < 1.4 && this.ballVel.y < 0)) {
       let nearest: Player | null = null;
-      let best = 0.9;
+      let best = 1.15;
       for (const p of this.players) {
         const d = dist2(p.pos, this.ballPos);
         if (d < best) {
@@ -1077,10 +1131,18 @@ export class RimlineGame {
           nearest = p;
         }
       }
-      if (nearest && this.ballPos.y < 1.55) {
+      const canRebound = this.ballMode !== "loose" || this.looseAge > 0.45;
+      if (nearest && canRebound && this.ballPos.y < 1.7) {
         if (this.phase === "freethrow") {
           this.finishFreeThrow(false);
           return;
+        }
+        if (this.ballMode === "shot") {
+          this.ballMode = "loose";
+          if (!this.missNoted) {
+            this.missNoted = true;
+            this.note("Miss");
+          }
         }
         this.gainPossession(nearest);
       } else if (this.phase === "freethrow" && this.shotAge > 2.4) {
@@ -1096,8 +1158,8 @@ export class RimlineGame {
       const radial = Math.hypot(dx, dz);
       if (this.ballMode === "shot" && !this.scoredThisFlight && this.ballVel.y < 0) {
         const crossed = this.ballPrev.y >= RIM_HEIGHT - 0.04 && this.ballPos.y <= RIM_HEIGHT + 0.08;
-        const droppingIn = this.ballPos.y < RIM_HEIGHT + 0.12 && this.ballPos.y > RIM_HEIGHT - 0.22 && radial < RIM_RADIUS + 0.03;
-        if ((crossed && radial < RIM_RADIUS + 0.05) || droppingIn) {
+        const droppingIn = this.ballPos.y < RIM_HEIGHT + 0.06 && this.ballPos.y > RIM_HEIGHT - 0.16 && radial < RIM_RADIUS - 0.04;
+        if ((crossed && radial < RIM_RADIUS - 0.02) || droppingIn) {
           this.scoredThisFlight = true;
           this.registerScore();
           return true;
@@ -1140,7 +1202,8 @@ export class RimlineGame {
     this.audio.swish();
     this.audio.cheer();
     this.arena.pulseNet(this.shotTeam);
-    this.ballMode = "loose";
+    this.ballVel.set(0, -1.6, 0);
+    this.ballPos.y = Math.min(this.ballPos.y, RIM_HEIGHT - 0.02);
     if (this.phase === "freethrow") {
       this.finishFreeThrow(true);
       return;
@@ -1151,7 +1214,7 @@ export class RimlineGame {
       this.callFoul(defender, shooter, true);
       return;
     }
-    this.beginWhistle(this.shotTeam === "home" ? "away" : "home");
+    this.holdDeadBall(this.shotTeam === "home" ? "away" : "home", 1.55);
   }
 
   private finishFreeThrow(made: boolean): void {
@@ -1173,13 +1236,29 @@ export class RimlineGame {
   }
 
   private updateCamera(dt: number): void {
+    this.reboundHold = Math.max(0, this.reboundHold - dt);
+    const watchingFinish = this.ballMode === "shot" || this.ballMode === "loose" || this.phase === "dead" || this.reboundHold > 0;
     const focus = this.holderId !== null ? this.player(this.holderId).pos : this.ballPos;
     const user = this.player(this.userId);
-    const dir = this.attackDir(this.possession);
-    const hoop = this.hoopFor(this.possession);
+    const watchTeam = this.reboundHold > 0 || this.ballMode !== "held" || this.phase === "dead" ? this.shotTeam : this.possession;
+    const dir = this.attackDir(watchTeam);
+    const hoop = this.hoopFor(watchTeam);
     let desired: THREE.Vector3;
     let lookTarget: THREE.Vector3;
-    if (this.cameraMode === "broadcast") {
+    if (this.reboundHold > 0 && this.holderId !== null) {
+      const rebounder = this.player(this.holderId);
+      rebounder.vel.set(0, 0, 0);
+      desired = new THREE.Vector3(rebounder.pos.x + 3.1, 2.8, rebounder.pos.z - dir * 3.8);
+      lookTarget = new THREE.Vector3(rebounder.pos.x, 1.25, rebounder.pos.z);
+    } else if (watchingFinish) {
+      const loose = this.ballMode === "loose" && this.phase !== "dead";
+      desired = new THREE.Vector3(
+        clamp(this.ballPos.x * 0.4, -4.2, 4.2),
+        loose ? 3.5 : 4.4,
+        hoop.z - dir * (loose ? 6.2 : 7.6),
+      );
+      lookTarget = new THREE.Vector3(this.ballPos.x, Math.max(1.35, this.ballPos.y), this.ballPos.z);
+    } else if (this.cameraMode === "broadcast") {
       desired = new THREE.Vector3(-16.6, 10.2, clamp(focus.z * 0.4, -6.5, 6.5));
       lookTarget = new THREE.Vector3(focus.x * 0.2, 1.5, focus.z);
     } else {
@@ -1193,8 +1272,9 @@ export class RimlineGame {
         ? new THREE.Vector3(hoop.x, 2.4, hoop.z)
         : new THREE.Vector3(focus.x * 0.7, 1.55, clamp(focus.z + dir * 3.2, -HALF_LENGTH + 0.4, HALF_LENGTH - 0.4));
     }
-    this.camPos.lerp(desired, 1 - Math.pow(0.0002, dt));
-    this.look.lerp(lookTarget, 1 - Math.pow(0.0002, dt));
+    const snap = this.reboundHold > 0 ? 0.0000001 : watchingFinish ? 0.00002 : 0.0002;
+    this.camPos.lerp(desired, 1 - Math.pow(snap, dt));
+    this.look.lerp(lookTarget, 1 - Math.pow(snap, dt));
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.look);
   }
@@ -1218,8 +1298,9 @@ export class RimlineGame {
       ring.name = "user-ring";
       this.scene.add(ring);
     }
-    const user = this.player(this.userId);
-    ring.position.set(user.pos.x, 0.03, user.pos.z);
+    const marked = this.reboundHold > 0 && this.holderId !== null ? this.player(this.holderId) : this.player(this.userId);
+    ring.position.set(marked.pos.x, 0.03, marked.pos.z);
+    (ring.material as THREE.MeshBasicMaterial).color.set(this.reboundHold > 0 ? 0xf0c14a : 0xe2b15a);
 
     for (const p of this.players) {
       p.view.root.position.set(p.pos.x, 0, p.pos.z);
