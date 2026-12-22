@@ -235,7 +235,7 @@ export async function refreshAlerts(companyId: number) {
   for (const product of low) {
     const existing = await sql<{ id: number }>(
       `select id from notifications
-       where company_id = $1 and title = $2 and created_at > now() - interval '1 day'`,
+       where company_id = $1 and title = $2 and created_at > now() - interval '2 days'`,
       [companyId, `Low stock: ${product.name}`],
     );
     if (!existing[0]) {
@@ -645,8 +645,8 @@ function fillDailySeries(days: number, rows: Array<{ day: string; total: string 
   const points = [];
   for (let offset = days - 1; offset >= 0; offset -= 1) {
     const date = new Date();
-    date.setHours(12, 0, 0, 0);
-    date.setDate(date.getDate() - offset);
+    date.setUTCHours(12, 0, 0, 0);
+    date.setUTCDate(date.getUTCDate() - offset);
     const key = date.toISOString().slice(0, 10);
     points.push({ label: key.slice(5), value: totals.get(key) ?? 0 });
   }

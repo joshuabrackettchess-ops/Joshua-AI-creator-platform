@@ -27,16 +27,7 @@ export default async function SuppliersPage() {
         title="Suppliers"
         description="Keep supplier contacts, balances, and purchasing relationships."
       />
-      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
-        <Panel>
-          <h2 className="mb-3 font-medium">Add supplier</h2>
-          <ActionForm action={createSupplierAction} submitLabel="Add supplier">
-            <Field label="Name"><input className={inputClass} name="name" required /></Field>
-            <Field label="Contact"><input className={inputClass} name="contact_name" /></Field>
-            <Field label="Email"><input className={inputClass} name="email" /></Field>
-            <Field label="Phone"><input className={inputClass} name="phone" /></Field>
-          </ActionForm>
-        </Panel>
+      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
         <Panel>
           <DataTable
             exportName="suppliers"
@@ -61,6 +52,15 @@ export default async function SuppliersPage() {
               },
             }))}
           />
+        </Panel>
+        <Panel>
+          <h2 className="mb-3 font-medium">Add supplier</h2>
+          <ActionForm action={createSupplierAction} submitLabel="Add supplier">
+            <Field label="Name"><input className={inputClass} name="name" required /></Field>
+            <Field label="Contact"><input className={inputClass} name="contact_name" /></Field>
+            <Field label="Email"><input className={inputClass} name="email" /></Field>
+            <Field label="Phone"><input className={inputClass} name="phone" /></Field>
+          </ActionForm>
         </Panel>
       </div>
     </>

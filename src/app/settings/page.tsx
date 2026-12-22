@@ -74,7 +74,7 @@ export default async function SettingsPage() {
           </Panel>
           <Panel>
             <h2 className="mb-3 font-medium">Units</h2>
-            <p className="mb-3 text-sm text-[var(--muted)]">{units.map((unit) => unit.name).join(", ")}</p>
+            <p className="mb-3 text-sm text-[var(--muted)]">{units.length ? units.map((unit) => unit.name).join(", ") : "No units yet."}</p>
             <ActionForm action={addUnitAction} submitLabel="Add unit">
               <Field label="Custom unit"><input className={inputClass} name="name" required /></Field>
             </ActionForm>
@@ -90,6 +90,7 @@ export default async function SettingsPage() {
           <Panel>
             <h2 className="mb-3 font-medium">Audit log</h2>
             <ul className="space-y-1 text-sm">
+              {audit.length === 0 ? <li className="text-[var(--muted)]">No changes recorded yet.</li> : null}
               {audit.map((row, index) => <li key={index}>{row.action} {row.entity}</li>)}
             </ul>
           </Panel>

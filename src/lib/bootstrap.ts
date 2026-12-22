@@ -246,7 +246,10 @@ async function fillCedarOperations() {
     "select count(*)::text as count from orders where company_id = $1",
     [companyId],
   );
-  if (Number(orders[0]?.count ?? 0) > 0) return;
+  if (Number(orders[0]?.count ?? 0) > 0) {
+    await upgradeCedarDemo(companyId);
+    return;
+  }
 
   const location = await sql<{ id: number }>(
     "select id from locations where company_id = $1 order by id limit 1",
@@ -311,8 +314,8 @@ async function fillCedarOperations() {
   );
 
   const catalog = ["CD-100", "CD-210", "CD-330", "CD-440", "CD-510", "CD-520", "CD-610", "CD-710", "CD-450", "CD-340"];
-  for (let day = 27; day >= 0; day -= 1) {
-    const salesToday = day % 5 === 0 ? 3 : day % 2 === 0 ? 2 : 1;
+  for (let day = 55; day >= 0; day -= 1) {
+    const salesToday = day < 14 ? (day % 3 === 0 ? 3 : 2) : day % 4 === 0 ? 2 : 1;
     for (let sale = 0; sale < salesToday; sale += 1) {
       const sku = catalog[(day + sale) % catalog.length];
       const product = bySku.get(sku);
@@ -323,7 +326,7 @@ async function fillCedarOperations() {
       const subtotal = unit * quantity;
       const tax = Math.round(subtotal * 0.085 * 100) / 100;
       const total = Math.round((subtotal + tax) * 100) / 100;
-      const status = day === 0 && sale === 0 ? "processing" : "completed";
+      const status = "completed";
       const order = await sql<{ id: number }>(
         `insert into orders (
            company_id, customer_id, status, total, location_id, channel, order_type,
@@ -376,7 +379,10 @@ async function fillCedarOperations() {
   }
 
   const expenses = [
-    [27, "Rent", "Market Street Holdings", 4200],
+    [48, "Rent", "Market Street Holdings", 4200],
+    [42, "Payroll", "Cedar payroll", 8600],
+    [34, "Rent", "Market Street Holdings", 4200],
+    [28, "Payroll", "Cedar payroll", 8600],
     [20, "Freight", "Willamette Hardwoods", 640],
     [14, "Payroll", "Cedar payroll", 8600],
     [12, "Marketing", "Portland Design Week", 980],
@@ -407,9 +413,131 @@ async function fillCedarOperations() {
 
   await sql(
     `insert into notifications (company_id, title, body) values
-     ($1, 'Low stock', 'Brass Floor Lamp is below the showroom threshold.'),
      ($1, 'Delivery window', 'The Alden Hotel order is being prepared for delivery.'),
      ($1, 'Receiving', 'A hardwood purchase order is due in four days.')`,
     [companyId],
   );
+
+  await upgradeCedarDemo(companyId);
+}
+
+async function upgradeCedarDemo(companyId: number) {
+  for (const name of ["each", "pair", "set"]) {
+    await sql(
+      "insert into units (company_id, name) values ($1, $2) on conflict do nothing",
+      [companyId, name],
+    );
+  }
+
+  const warehouse = await sql<{ id: number }>(
+    "select id from locations where company_id = $1 and name = 'Division warehouse' limit 1",
+    [companyId],
+  );
+  let warehouseId = warehouse[0]?.id;
+  if (!warehouseId) {
+    const created = await sql<{ id: number }>(
+      `insert into locations (company_id, name, kind, address)
+       values ($1, 'Division warehouse', 'warehouse', '900 SE Division Street, Portland, OR')
+       returning id`,
+      [companyId],
+    );
+    warehouseId = created[0].id;
+  }
+  const showroom = await sql<{ id: number }>(
+    "select id from locations where company_id = $1 and name = 'Cedar showroom' limit 1",
+    [companyId],
+  );
+  const bins = [
+    [warehouseId, "A", "1", "04", "A-1-04 Tables"],
+    [warehouseId, "B", "2", "11", "B-2-11 Seating"],
+    [warehouseId, "C", "3", "02", "C-3-02 Lighting"],
+    [showroom[0]?.id, "Floor", "1", "01", "Showroom floor"],
+  ] as const;
+  for (const [locationId, aisle, shelf, bin, label] of bins) {
+    if (!locationId) continue;
+    const found = await sql<{ id: number }>(
+      "select id from storage_bins where company_id = $1 and label = $2 limit 1",
+      [companyId, label],
+    );
+    if (!found[0]) {
+      await sql(
+        `insert into storage_bins (company_id, location_id, aisle, shelf, bin, label)
+         values ($1,$2,$3,$4,$5,$6)`,
+        [companyId, locationId, aisle, shelf, bin, label],
+      );
+    }
+  }
+
+  await sql("delete from notifications where company_id = $1 and title = 'Low stock'", [companyId]);
+  const lowStockNotes = await sql<{ id: number; title: string }>(
+    `select id, title from notifications
+     where company_id = $1 and title like 'Low stock:%'
+     order by id desc`,
+    [companyId],
+  );
+  const kept = new Set<string>();
+  for (const note of lowStockNotes) {
+    if (kept.has(note.title)) {
+      await sql("delete from notifications where id = $1", [note.id]);
+    } else {
+      kept.add(note.title);
+    }
+  }
+  await sql(
+    "update employees set hourly_rate = 45 where company_id = $1 and role = 'owner' and hourly_rate = 0",
+    [companyId],
+  );
+
+  const priorRent = await sql<{ id: number }>(
+    "select id from expenses where company_id = $1 and incurred_on <= current_date - 30 limit 1",
+    [companyId],
+  );
+  if (!priorRent[0]) {
+    await sql(
+      `insert into expenses (company_id, category, vendor, amount, incurred_on, notes) values
+       ($1, 'Rent', 'Market Street Holdings', 4200, current_date - 34, 'Prior month showroom rent'),
+       ($1, 'Payroll', 'Cedar payroll', 8600, current_date - 28, 'Prior payroll')`,
+      [companyId],
+    );
+  }
+
+  const deliveries = await sql<{ count: string }>(
+    `select count(*)::text as count from orders
+     where company_id = $1 and status in ('ready', 'processing', 'delivered', 'pending')`,
+    [companyId],
+  );
+  if (Number(deliveries[0]?.count ?? 0) < 3) {
+    const customers = await sql<{ id: number }>(
+      "select id from customers where company_id = $1 order by id",
+      [companyId],
+    );
+    const product = await sql<{ id: number; unit_price: string }>(
+      "select id, unit_price::text from products where company_id = $1 and sku = 'CD-210' limit 1",
+      [companyId],
+    );
+    const showroom = await sql<{ id: number }>(
+      "select id from locations where company_id = $1 order by id limit 1",
+      [companyId],
+    );
+    const statuses = ["ready", "processing", "delivered"] as const;
+    for (const [index, status] of statuses.entries()) {
+      const customer = customers[index % customers.length];
+      if (!customer || !product[0]) continue;
+      const unit = Number(product[0].unit_price);
+      const tax = Math.round(unit * 0.085 * 100) / 100;
+      const total = Math.round((unit + tax) * 100) / 100;
+      const order = await sql<{ id: number }>(
+        `insert into orders (
+           company_id, customer_id, status, total, location_id, channel, order_type,
+           subtotal, discount_amount, tax_amount, created_at
+         ) values ($1,$2,$3,$4,$5,'online','sale',$6,0,$7, now() - ($8::int * interval '1 day'))
+         returning id`,
+        [companyId, customer.id, status, total, showroom[0]?.id ?? null, unit, tax, index],
+      );
+      await sql(
+        "insert into order_items (order_id, product_id, quantity, unit_price) values ($1,$2,1,$3)",
+        [order[0].id, product[0].id, unit],
+      );
+    }
+  }
 }

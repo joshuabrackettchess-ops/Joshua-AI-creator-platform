@@ -3,7 +3,7 @@ import { EmptyState, Field, PageHeader, Panel, StatusBadge, inputClass } from "@
 import { requireCompanyId } from "@/lib/actions";
 import { sql } from "@/lib/db";
 import { clockAction, createEmployeeAction } from "@/lib/platform-actions";
-import { when } from "@/lib/format";
+import { money, when } from "@/lib/format";
 
 const ROLES = [
   "owner",
@@ -25,9 +25,18 @@ export default async function EmployeesPage() {
     name: string;
     role: string;
     email: string | null;
-  }>("select id, name, role, email from employees where company_id = $1 order by name", [companyId]);
-  const open = await sql<{ employee_id: number; clock_in: string }>(
-    "select employee_id, clock_in from time_entries where company_id = $1 and clock_out is null",
+    phone: string | null;
+    hourly_rate: string | number;
+  }>(
+    "select id, name, role, email, phone, hourly_rate from employees where company_id = $1 order by name",
+    [companyId],
+  );
+  const open = await sql<{ employee_id: number; name: string; clock_in: string }>(
+    `select t.employee_id, e.name, t.clock_in
+     from time_entries t
+     join employees e on e.id = t.employee_id
+     where t.company_id = $1 and t.clock_out is null
+     order by e.name`,
     [companyId],
   );
   const openIds = new Set(open.map((row) => row.employee_id));
@@ -37,32 +46,39 @@ export default async function EmployeesPage() {
       <PageHeader
         eyebrow="Operations"
         title="Employees"
-        description="Add staff, create login accounts, and clock in or out."
+        description="See who is on the floor, then add staff or clock someone in."
       />
-      <div className="grid gap-4 xl:grid-cols-[320px_1fr]">
+      <div className="mb-4 grid gap-4 sm:grid-cols-3">
         <Panel>
-          <ActionForm action={createEmployeeAction} submitLabel="Add employee">
-            <Field label="Name"><input className={inputClass} name="name" required /></Field>
-            <Field label="Role">
-              <select className={inputClass} name="role" defaultValue="cashier">
-                {ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
-              </select>
-            </Field>
-            <Field label="Email"><input className={inputClass} name="email" type="email" /></Field>
-            <Field label="Password for login"><input className={inputClass} name="password" type="password" /></Field>
-            <Field label="Phone"><input className={inputClass} name="phone" /></Field>
-            <Field label="Hourly rate"><input className={inputClass} name="hourly_rate" type="number" min="0" step="0.01" defaultValue={0} /></Field>
-          </ActionForm>
+          <p className="text-sm text-[var(--muted)]">Team</p>
+          <p className="mt-2 text-2xl font-semibold">{employees.length}</p>
         </Panel>
         <Panel>
-          {employees.length === 0 ? <EmptyState title="No employees" body="Add the first employee record." /> : (
+          <p className="text-sm text-[var(--muted)]">On the clock</p>
+          <p className="mt-2 text-2xl font-semibold">{open.length}</p>
+        </Panel>
+        <Panel>
+          <p className="text-sm text-[var(--muted)]">Showroom coverage</p>
+          <p className="mt-2 text-sm leading-6">
+            {open.length === 0
+              ? "No one is clocked in."
+              : open.map((row) => `${row.name} since ${when(row.clock_in)}`).join(" · ")}
+          </p>
+        </Panel>
+      </div>
+      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+        <Panel>
+          {employees.length === 0 ? (
+            <EmptyState title="No employees" body="Add the first employee record." />
+          ) : (
             <ul className="space-y-3 text-sm">
               {employees.map((employee) => (
                 <li key={employee.id} className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--line)] p-3">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{employee.name}</span>
-                    <span className="text-[var(--muted)]">{employee.role}</span>
-                    <span className="text-[var(--muted)]">{employee.email ?? "no login"}</span>
+                    <span className="capitalize text-[var(--muted)]">{employee.role}</span>
+                    <span className="text-[var(--muted)]">{employee.email ?? "No login"}</span>
+                    <span className="text-[var(--muted)]">{money(employee.hourly_rate)}/hr</span>
                     {openIds.has(employee.id) ? <StatusBadge value="On clock" /> : null}
                   </span>
                   <form action={clockAction}>
@@ -75,11 +91,21 @@ export default async function EmployeesPage() {
               ))}
             </ul>
           )}
-          {open.length > 0 ? (
-            <p className="mt-4 text-sm text-[var(--muted)]">
-              On the clock: {open.map((row) => when(row.clock_in)).join(", ")}
-            </p>
-          ) : null}
+        </Panel>
+        <Panel>
+          <h2 className="mb-3 font-medium">Add employee</h2>
+          <ActionForm action={createEmployeeAction} submitLabel="Add employee">
+            <Field label="Name"><input className={inputClass} name="name" required /></Field>
+            <Field label="Role">
+              <select className={inputClass} name="role" defaultValue="cashier">
+                {ROLES.map((role) => <option key={role} value={role}>{role}</option>)}
+              </select>
+            </Field>
+            <Field label="Email"><input className={inputClass} name="email" type="email" /></Field>
+            <Field label="Password for login"><input className={inputClass} name="password" type="password" /></Field>
+            <Field label="Phone"><input className={inputClass} name="phone" /></Field>
+            <Field label="Hourly rate"><input className={inputClass} name="hourly_rate" type="number" min="0" step="0.01" defaultValue={0} /></Field>
+          </ActionForm>
         </Panel>
       </div>
     </>
