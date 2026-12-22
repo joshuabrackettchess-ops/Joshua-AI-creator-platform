@@ -1,6 +1,6 @@
 # Rimline
 
-A first-slice 3D basketball game that runs in a laptop browser. One court, two original clubs (Northline and Redstone), 5-on-5 movement, dribble, pass, shoot, a physical ball, a scoreboard, and a short timed match.
+A browser basketball game with one arena and two original clubs, Northline and Redstone. The match is a 5-on-5 with ratings, a jump ball, dribble moves, several passes, timed shots, contests, fouls, free throws, and a box score.
 
 This folder is separate from the store-ops app at the repo root. Do not deploy it until you choose to.
 
@@ -25,28 +25,34 @@ npm run preview
 ## Controls
 
 - **WASD** or **arrow keys** — move
-- **Shift** — sprint
-- **Hold Space**, then release — shoot (release near the top of the meter)
-- **E** — pass on offense; steal on defense
-- **Space** on defense — contest / steal
+- **Shift** — sprint, drains stamina
+- **Hold Space**, then release — shoot or take a free throw. Release in the green window
+- **E** — chest pass on offense; steal on defense
+- **F** — bounce pass
+- **R** — lob pass
+- **X** — crossover
+- **Z** — between the legs
+- **B** — behind the back
+- **Space** on defense — contest or block
+- **1–5** — pass to that Northline player, or switch to that defender
 - **Q** — switch the player you control
-- **Enter** or **Start game** — begin or restart the match
+- **C** — broadcast camera or follow camera
+- **Enter** or **Start game** — begin or restart
 
-You control Northline. On offense the camera follows the ball handler. On defense you guard the ball. The match is two 60-second halves.
+You control Northline. The match is four 60-second quarters. Press Space as the ball peaks on the tip.
 
-## What this slice includes
+## What this build includes
 
-- One indoor arena with a wood court, glass backboards, lit ceiling, stands, and a crowd
-- Ten uniformed players with numbers, dribble / pass / shot / loose-ball pickup
-- Makes, misses, rim contact, out of bounds, shot clock, scoreboard
-- Start screen, halftime, final score, and rematch
+- Arena with a glossy wood floor, glass boards, shot clocks, benches, jumbotron, stands, and crowd
+- Ten rated players with names, positions, height, stamina, and a live player card
+- Jump ball, quarters, shot clock, makes, misses, rebounds, steals, blocks, fouls, and free throws
+- Broadcast HUD with scorebug, radar, play-by-play, and a final box score
 
 ## Still missing
 
-- Fouls, free throws, substitutions, and playbooks
-- Advanced dribble moves, dunks, and jump balls
-- Full broadcast camera, replay, and audio mix
-- Online multiplayer, seasons, and licensed teams or athletes
+- Full playbooks, substitutions, and a bench rotation
+- Motion-captured animation, licensed arenas, and online multiplayer
+- A season mode
 
 ## Vercel later
 

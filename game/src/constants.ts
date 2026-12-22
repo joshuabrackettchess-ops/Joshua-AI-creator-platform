@@ -11,9 +11,10 @@ export const KEY_WIDTH = 4.88;
 export const KEY_DEPTH = 5.8;
 export const PLAYER_RADIUS = 0.38;
 export const GRAVITY = -18.5;
-export const GAME_SECONDS = 120;
-export const HALF_SECONDS = 60;
+export const QUARTER_SECONDS = 60;
+export const QUARTERS = 4;
 export const SHOT_CLOCK = 24;
+export const CORNER_THREE_X = HALF_WIDTH - 0.9;
 
 export const HOME = {
   id: "home" as const,

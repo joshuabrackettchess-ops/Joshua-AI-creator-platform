@@ -1,6 +1,17 @@
 import * as THREE from "three";
 
-export type AthleteAction = "idle" | "run" | "dribble" | "shoot" | "pass" | "defend";
+export type AthleteAction =
+  | "idle"
+  | "run"
+  | "dribble"
+  | "shoot"
+  | "layup"
+  | "dunk"
+  | "pass"
+  | "defend"
+  | "contest"
+  | "jump"
+  | "stumble";
 
 export type AthleteView = {
   root: THREE.Group;
@@ -13,6 +24,7 @@ export type AthleteView = {
   leftForearm: THREE.Group;
   rightForearm: THREE.Group;
   phase: number;
+  height: number;
 };
 
 function mat(color: number, roughness = 0.55, metalness = 0.04): THREE.MeshStandardMaterial {
@@ -27,7 +39,7 @@ function mesh(geometry: THREE.BufferGeometry, material: THREE.Material, y = 0): 
   return item;
 }
 
-function jerseyMaps(primary: string, secondary: string, number: number, team: string): {
+function jerseyMaps(primary: string, secondary: string, number: number, team: string, last: string): {
   front: THREE.CanvasTexture;
   back: THREE.CanvasTexture;
 } {
@@ -45,11 +57,18 @@ function jerseyMaps(primary: string, secondary: string, number: number, team: st
     ctx.fillRect(0, 0, 22, 256);
     ctx.fillRect(234, 0, 22, 256);
     ctx.fillStyle = secondary;
-    ctx.font = "bold 28px Trebuchet MS, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(team.toUpperCase(), 128, 58);
-    ctx.font = "bold 118px Trebuchet MS, sans-serif";
-    ctx.fillText(String(number), 128, side === "back" ? 168 : 176);
+    if (side === "back") {
+      ctx.font = "bold 28px Trebuchet MS, sans-serif";
+      ctx.fillText(last, 128, 62);
+      ctx.font = "bold 108px Trebuchet MS, sans-serif";
+      ctx.fillText(String(number), 128, 176);
+    } else {
+      ctx.font = "bold 26px Trebuchet MS, sans-serif";
+      ctx.fillText(team.toUpperCase(), 128, 58);
+      ctx.font = "bold 112px Trebuchet MS, sans-serif";
+      ctx.fillText(String(number), 128, 176);
+    }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
@@ -103,31 +122,35 @@ export function createAthlete(
   secondary: number,
   number: number,
   skin: number,
+  hairColor: number,
   team: string,
+  last: string,
+  height: number,
 ): AthleteView {
   const root = new THREE.Group();
+  const scale = height / 1.96;
+  root.scale.setScalar(scale);
   const primaryCss = `#${primary.toString(16).padStart(6, "0")}`;
   const secondaryCss = `#${secondary.toString(16).padStart(6, "0")}`;
-  const maps = jerseyMaps(primaryCss, secondaryCss, number, team);
+  const maps = jerseyMaps(primaryCss, secondaryCss, number, team, last);
   const skinMat = mat(skin, 0.62);
   const jerseyMat = mat(primary, 0.48);
   const trimMat = mat(secondary, 0.5);
   const shortMat = mat(secondary, 0.58);
   const sockMat = mat(0xf3eee4, 0.7);
-  const shoeMat = mat(0xf7f3ea, 0.38);
+  const shoeMat = mat(0xf4f0e6, 0.32, 0.08);
   const soleMat = mat(0x1b1b1b, 0.7);
+  const hairMat = mat(hairColor, 0.86);
 
   const pelvis = mesh(new THREE.SphereGeometry(0.16, 12, 10), shortMat, 0.98);
   pelvis.scale.set(1.15, 0.7, 0.85);
   root.add(pelvis);
 
-  const shorts = mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.28, 14), shortMat, 0.9);
-  root.add(shorts);
-  const stripe = mesh(new THREE.CylinderGeometry(0.205, 0.225, 0.05, 14), trimMat, 0.8);
-  root.add(stripe);
+  root.add(mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.28, 14), shortMat, 0.9));
+  root.add(mesh(new THREE.CylinderGeometry(0.205, 0.225, 0.05, 14), trimMat, 0.8));
 
-  const torso = mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.5, 16), jerseyMat, 1.3);
-  torso.scale.set(1.12, 1, 0.78);
+  const torso = mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.52, 16), jerseyMat, 1.3);
+  torso.scale.set(1.22, 1, 0.82);
   root.add(torso);
 
   const chest = mesh(new THREE.SphereGeometry(0.2, 14, 12), jerseyMat, 1.4);
@@ -142,8 +165,7 @@ export function createAthlete(
   back.rotation.y = Math.PI;
   root.add(back);
 
-  const neck = mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.1, 10), skinMat, 1.58);
-  root.add(neck);
+  root.add(mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.1, 10), skinMat, 1.58));
 
   const head = mesh(new THREE.SphereGeometry(0.125, 16, 14), skinMat, 1.74);
   head.scale.set(0.92, 1.05, 0.95);
@@ -156,17 +178,15 @@ export function createAthlete(
   face.position.set(0, 1.74, 0.112);
   root.add(face);
 
-  const hair = mesh(new THREE.SphereGeometry(0.128, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.65), mat(0x1a120c, 0.88), 1.78);
+  const hair = mesh(new THREE.SphereGeometry(0.128, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.65), hairMat, 1.78);
   hair.scale.set(0.95, 0.85, 0.95);
   root.add(hair);
 
   const makeArm = (side: -1 | 1) => {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.24, 1.48, 0);
-    const upper = mesh(new THREE.CapsuleGeometry(0.055, 0.22, 4, 8), skinMat, -0.14);
-    shoulder.add(upper);
-    const sleeve = mesh(new THREE.CylinderGeometry(0.07, 0.065, 0.12, 10), jerseyMat, -0.05);
-    shoulder.add(sleeve);
+    shoulder.position.set(side * 0.27, 1.5, 0);
+    shoulder.add(mesh(new THREE.CapsuleGeometry(0.055, 0.22, 4, 8), skinMat, -0.14));
+    shoulder.add(mesh(new THREE.CylinderGeometry(0.07, 0.065, 0.12, 10), jerseyMat, -0.05));
     const forearm = new THREE.Group();
     forearm.position.y = -0.3;
     forearm.add(mesh(new THREE.CapsuleGeometry(0.045, 0.2, 4, 8), skinMat, -0.13));
@@ -186,10 +206,10 @@ export function createAthlete(
     shin.position.y = -0.4;
     shin.add(mesh(new THREE.CapsuleGeometry(0.055, 0.26, 4, 8), skinMat, -0.18));
     shin.add(mesh(new THREE.CylinderGeometry(0.058, 0.05, 0.16, 10), sockMat, -0.28));
-    const shoe = mesh(new THREE.BoxGeometry(0.11, 0.07, 0.26), shoeMat, -0.4);
+    const shoe = mesh(new THREE.BoxGeometry(0.12, 0.075, 0.28), shoeMat, -0.4);
     shoe.position.z = 0.05;
     shin.add(shoe);
-    const sole = mesh(new THREE.BoxGeometry(0.115, 0.025, 0.27), soleMat, -0.445);
+    const sole = mesh(new THREE.BoxGeometry(0.125, 0.025, 0.29), soleMat, -0.448);
     sole.position.z = 0.05;
     shin.add(sole);
     thigh.add(shin);
@@ -213,26 +233,36 @@ export function createAthlete(
     leftForearm: leftArm.forearm,
     rightForearm: rightArm.forearm,
     phase: Math.random() * Math.PI * 2,
+    height,
   };
 }
 
-export function animateAthlete(view: AthleteView, dt: number, speed: number, action: AthleteAction): void {
+export function animateAthlete(view: AthleteView, dt: number, speed: number, action: AthleteAction, lift = 0): void {
   const moving = speed > 0.35;
   view.phase += dt * (moving ? 9 + speed * 0.7 : 2.4);
   const swing = moving ? Math.sin(view.phase) * Math.min(0.85, 0.28 + speed * 0.09) : Math.sin(view.phase) * 0.04;
-  const crouch = action === "defend" ? 0.18 : action === "dribble" ? 0.08 : 0;
+  const crouch = action === "defend" || action === "contest" ? 0.2 : action === "dribble" ? 0.08 : action === "stumble" ? 0.28 : 0;
 
   view.leftThigh.rotation.x = swing - crouch;
   view.rightThigh.rotation.x = -swing - crouch;
   view.leftShin.rotation.x = Math.max(0.05, -swing * 0.7) + crouch * 1.2;
   view.rightShin.rotation.x = Math.max(0.05, swing * 0.7) + crouch * 1.2;
-  view.root.position.y = (moving ? Math.abs(Math.sin(view.phase)) * 0.045 : 0) - crouch * 0.08;
+  const bob = moving ? Math.abs(Math.sin(view.phase)) * 0.045 : 0;
+  view.root.position.y = bob - crouch * 0.08 + lift;
 
-  if (action === "shoot") {
-    view.leftArm.rotation.set(-2.55, 0, 0.18);
-    view.rightArm.rotation.set(-2.75, 0, -0.12);
+  if (action === "shoot" || action === "layup") {
+    const reach = action === "layup" ? -2.2 : -2.65;
+    view.leftArm.rotation.set(reach, 0, 0.18);
+    view.rightArm.rotation.set(reach - 0.15, 0, -0.12);
     view.leftForearm.rotation.x = -0.35;
     view.rightForearm.rotation.x = -0.15;
+  } else if (action === "dunk") {
+    view.leftArm.rotation.set(-2.9, 0, 0.1);
+    view.rightArm.rotation.set(-3.05, 0, -0.08);
+    view.leftForearm.rotation.x = -0.1;
+    view.rightForearm.rotation.x = -0.05;
+    view.leftThigh.rotation.x = -0.7;
+    view.rightThigh.rotation.x = -0.35;
   } else if (action === "pass") {
     view.leftArm.rotation.set(-1.35, 0, 0.12);
     view.rightArm.rotation.set(-1.55, 0, -0.12);
@@ -243,15 +273,27 @@ export function animateAthlete(view: AthleteView, dt: number, speed: number, act
     view.rightArm.rotation.set(Math.sin(view.phase * 2.2) * 0.85 - 0.55, 0, -0.22);
     view.leftForearm.rotation.x = -0.35;
     view.rightForearm.rotation.x = -0.85 + Math.sin(view.phase * 2.2) * 0.35;
-  } else if (action === "defend") {
-    view.leftArm.rotation.set(-0.55, 0, 1.05);
-    view.rightArm.rotation.set(-0.55, 0, -1.05);
-    view.leftForearm.rotation.x = -0.45;
-    view.rightForearm.rotation.x = -0.45;
+  } else if (action === "defend" || action === "contest") {
+    const up = action === "contest" ? -1.7 : -0.55;
+    view.leftArm.rotation.set(up, 0, 1.05);
+    view.rightArm.rotation.set(up, 0, -1.05);
+    view.leftForearm.rotation.x = -0.35;
+    view.rightForearm.rotation.x = -0.35;
+  } else if (action === "jump") {
+    view.leftArm.rotation.set(-2.4, 0, 0.2);
+    view.rightArm.rotation.set(-2.5, 0, -0.2);
+    view.leftThigh.rotation.x = -0.4;
+    view.rightThigh.rotation.x = -0.2;
+  } else if (action === "stumble") {
+    view.leftArm.rotation.set(-0.2, 0, 0.8);
+    view.rightArm.rotation.set(0.4, 0, -0.6);
+    view.root.rotation.z = 0.18;
   } else {
+    view.root.rotation.z = 0;
     view.leftArm.rotation.set(-swing * 0.75, 0, 0.14);
     view.rightArm.rotation.set(swing * 0.75, 0, -0.14);
     view.leftForearm.rotation.x = -0.25;
     view.rightForearm.rotation.x = -0.25;
   }
+  if (action !== "stumble") view.root.rotation.z = 0;
 }
