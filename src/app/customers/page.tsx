@@ -2,22 +2,43 @@ import { ActionForm } from "@/components/action-form";
 import { DataTable } from "@/components/data-table";
 import { Banner, Field, PageHeader, Panel, inputClass } from "@/components/ui";
 import { createCustomerAction } from "@/lib/actions";
+import { sql } from "@/lib/db";
+import { money, when } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
-import { listCustomers } from "@/lib/store";
 
 export default async function CustomersPage() {
   const { companyId } = await loadCompanyContext();
   if (!companyId) {
     return <Banner tone="info">Create a company before adding customers.</Banner>;
   }
-  const customers = await listCustomers(companyId);
+  const customers = await sql<{
+    id: number;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    notes: string | null;
+    sales: string | number;
+    spent: string | number;
+    last_sale: string | null;
+  }>(
+    `select c.id, c.name, c.email, c.phone, c.notes,
+            count(o.id) as sales,
+            coalesce(sum(o.total), 0) as spent,
+            max(o.created_at) as last_sale
+     from customers c
+     left join orders o on o.customer_id = c.id and o.company_id = c.company_id
+     where c.company_id = $1
+     group by c.id
+     order by c.name`,
+    [companyId],
+  );
 
   return (
     <>
       <PageHeader
         eyebrow="Sales"
         title="Customers"
-        description="Keep names, contact details, and notes for the people who buy from this company."
+        description="The people who buy here, with what they have spent and when they last came in."
       />
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
         <Panel>
@@ -25,19 +46,26 @@ export default async function CustomersPage() {
             exportName="customers"
             emptyTitle="No matching customers"
             emptyBody="Add a customer, or record walk-in sales without one."
+            defaultSortKey="name"
             columns={[
               { key: "name", label: "Name" },
-              { key: "email", label: "Email" },
-              { key: "phone", label: "Phone" },
+              { key: "contact", label: "Contact" },
+              { key: "last", label: "Last sale" },
+              { key: "spent", label: "Spent", align: "right" },
             ]}
             rows={customers.map((customer) => ({
               id: String(customer.id),
               href: `/customers/${customer.id}`,
               search: `${customer.name} ${customer.email ?? ""} ${customer.phone ?? ""} ${customer.notes ?? ""}`,
+              sort: {
+                name: customer.name,
+                spent: String(customer.spent),
+              },
               cells: {
                 name: customer.name,
-                email: customer.email ?? "—",
-                phone: customer.phone ?? "—",
+                contact: [customer.email, customer.phone].filter(Boolean).join(" · ") || "No contact yet",
+                last: customer.last_sale ? `${customer.sales} sales · ${when(customer.last_sale)}` : "No sales yet",
+                spent: money(customer.spent),
               },
             }))}
           />

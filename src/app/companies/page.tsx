@@ -1,61 +1,47 @@
-import { ActionForm } from "@/components/action-form";
-import {
-  EmptyState,
-  Field,
-  PageHeader,
-  Panel,
-  inputClass,
-} from "@/components/ui";
-import { createCompanyAction, updateCompanyAction } from "@/lib/actions";
-import { listCompanies } from "@/lib/store";
+import Link from "next/link";
+import { PageHeader, Panel } from "@/components/ui";
+import { requireCompanyId } from "@/lib/actions";
+import { getBusiness } from "@/lib/platform";
 
 export default async function CompaniesPage() {
-  const companies = await listCompanies();
+  const companyId = await requireCompanyId();
+  const company = await getBusiness(companyId);
+
   return (
     <>
       <PageHeader
-        title="Companies"
-        description="Each company or store is a separate account with its own products, customers, sales, and invoices."
+        eyebrow="Company"
+        title="This house"
+        description="The signed-in company, with its rooms, tax, and hours kept in settings."
+        action={
+          <Link href="/settings" className="btn btn-secondary">
+            Open settings
+          </Link>
+        }
       />
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        <Panel>
-          <h2 className="mb-3 font-medium">Add company</h2>
-          <ActionForm action={createCompanyAction} submitLabel="Create company">
-            <Field label="Name">
-              <input className={inputClass} name="name" required />
-            </Field>
-          </ActionForm>
-        </Panel>
-        <Panel>
-          <h2 className="mb-3 font-medium">Your companies</h2>
-          {companies.length === 0 ? (
-            <EmptyState
-              title="No companies yet"
-              body="Create a company to unlock inventory, customers, and invoices."
-            />
-          ) : (
-            <div className="space-y-4">
-              {companies.map((company) => (
-                <ActionForm
-                  key={company.id}
-                  action={updateCompanyAction}
-                  submitLabel="Save name"
-                >
-                  <input type="hidden" name="id" value={company.id} />
-                  <Field label={`Company #${company.id}`}>
-                    <input
-                      className={inputClass}
-                      name="name"
-                      defaultValue={company.name}
-                      required
-                    />
-                  </Field>
-                </ActionForm>
-              ))}
-            </div>
-          )}
-        </Panel>
-      </div>
+      <Panel>
+        <p className="home-kicker">Signed in</p>
+        <h2 className="mt-2 font-serif text-4xl">{company?.name ?? "Company"}</h2>
+        <p className="mt-3 max-w-xl text-[15px] leading-6 text-[var(--muted)]">
+          {[company?.address, company?.phone, company?.email].filter(Boolean).join(" · ") || "Add the address and contact details in settings."}
+        </p>
+        <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+          <div>
+            <dt className="text-sm text-[var(--muted)]">Industry</dt>
+            <dd className="mt-1 font-serif text-2xl capitalize">{company?.industry?.replaceAll("_", " ") ?? "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-[var(--muted)]">Hours</dt>
+            <dd className="mt-1 font-serif text-2xl">{company?.hours || "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-[var(--muted)]">Tax</dt>
+            <dd className="mt-1 font-serif text-2xl">
+              {company ? `${company.tax_name} ${Number(company.tax_rate)}%` : "—"}
+            </dd>
+          </div>
+        </dl>
+      </Panel>
     </>
   );
 }

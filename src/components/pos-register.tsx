@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ActionForm } from "./action-form";
 import { Field, inputClass } from "./ui";
 import { checkoutAction } from "@/lib/platform-actions";
-import { catalogLabel, catalogSwatch } from "@/lib/catalog";
+import { ProductMark } from "./product-mark";
 import { money } from "@/lib/format";
 
 type Product = {
@@ -15,6 +15,7 @@ type Product = {
   stock_qty: number;
   unit_price: string | number;
   category?: string | null;
+  image_url?: string | null;
 };
 
 type Customer = { id: number; name: string };
@@ -56,8 +57,8 @@ export function PosRegister({
     0,
   );
   const taxable = Math.max(0, subtotal - discount);
-  const tax = taxable * (taxRate / 100);
-  const total = taxable + tax;
+  const tax = Number(((taxable * taxRate) / 100).toFixed(2));
+  const total = Number((taxable + tax).toFixed(2));
 
   function addProduct(product: Product) {
     if (product.stock_qty <= 0) return;
@@ -114,9 +115,7 @@ export function PosRegister({
               onClick={() => addProduct(product)}
               disabled={product.stock_qty <= 0}
             >
-              <span className={`product-swatch ${catalogSwatch(product.category)}`}>
-                <span>{catalogLabel(product.category)}</span>
-              </span>
+              <ProductMark category={product.category} name={product.name} imageUrl={product.image_url} />
               <span className="product-tile-body block">
                 <span className="block font-serif text-xl leading-tight">{product.name}</span>
                 <span className="mt-2 flex justify-between text-[12px] text-[var(--muted)]">

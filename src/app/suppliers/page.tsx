@@ -23,9 +23,9 @@ export default async function SuppliersPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Supply chain"
+        eyebrow="Buying"
         title="Suppliers"
-        description="Keep supplier contacts, balances, and purchasing relationships."
+        description="The houses this company buys from, with the balance still open."
       />
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
         <Panel>

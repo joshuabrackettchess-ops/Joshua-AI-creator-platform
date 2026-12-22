@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Banner, PageHeader, Panel } from "@/components/ui";
+import { PrintButton } from "@/components/print-button";
+import { Banner, PageHeader, StatusBadge } from "@/components/ui";
 import { money, when } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { getOrder, listInvoices } from "@/lib/store";
@@ -25,23 +26,31 @@ export default async function SaleDetailPage({
   return (
     <>
       <PageHeader
-        title={`Sale #${detail.order.id}`}
-        description={`${detail.order.customer_name ?? "Walk-in"} · ${when(detail.order.created_at)}`}
+        eyebrow="Sale"
+        title={detail.order.customer_name ?? "Walk-in"}
+        description={`Sale #${detail.order.id} · ${when(detail.order.created_at)}`}
+        action={<PrintButton label="Print sale" />}
       />
-      <Panel>
-        <ul className="space-y-2 text-sm">
+      <section className="receipt">
+        <div className="receipt-head">
+          <StatusBadge value={detail.order.status} />
+          <p className="home-figure">{money(detail.order.total)}</p>
+        </div>
+        <ul className="receipt-lines">
           {detail.items.map((item) => (
-            <li key={item.id} className="flex justify-between gap-3">
+            <li key={item.id}>
               <span>
-                {item.product_name} ({item.sku}) × {item.quantity}
+                <span className="font-serif text-2xl">{item.product_name}</span>
+                <span className="mt-1 block text-sm text-[var(--muted)]">
+                  {item.sku} · {item.quantity} × {money(item.unit_price)}
+                </span>
               </span>
-              <span>{money(Number(item.unit_price) * item.quantity)}</span>
+              <span className="tabular">{money(Number(item.unit_price) * item.quantity)}</span>
             </li>
           ))}
         </ul>
-        <p className="mt-4 font-medium">Total {money(detail.order.total)}</p>
         {invoice ? (
-          <p className="mt-2 text-sm">
+          <p className="receipt-pay text-sm">
             Invoice{" "}
             <Link href={`/invoices/${invoice.id}`} className="underline">
               {invoice.invoice_number}
@@ -49,7 +58,7 @@ export default async function SaleDetailPage({
             is {invoice.status}.
           </p>
         ) : null}
-      </Panel>
+      </section>
     </>
   );
 }

@@ -825,14 +825,18 @@ export async function globalSearch(companyId: number, query: string) {
       [companyId, needle],
     ),
     sql<{ id: number; invoice_number: string; status: string }>(
-      `select i.id, i.invoice_number, i.status
+      `select distinct i.id, i.invoice_number, i.status
        from invoices i
        left join customers c on c.id = i.customer_id
+       left join order_items oi on oi.order_id = i.order_id
+       left join products p on p.id = oi.product_id
        where i.company_id = $1
          and (
            lower(i.invoice_number) like lower($2)
            or lower(i.status) like lower($2)
            or lower(coalesce(c.name, '')) like lower($2)
+           or lower(coalesce(p.name, '')) like lower($2)
+           or lower(coalesce(p.sku, '')) like lower($2)
          )
        order by i.id desc limit 8`,
       [companyId, needle],

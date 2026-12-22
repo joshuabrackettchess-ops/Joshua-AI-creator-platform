@@ -96,17 +96,26 @@ export function TrendChart({
               />
             ) : null}
             {coords.map((point, index) => (
-              <circle
-                key={`${point.label}-${index}`}
-                cx={point.x}
-                cy={point.y}
-                r={active === index ? 5 : 8}
-                fill="transparent"
-                onMouseEnter={() => setActive(index)}
-                onMouseLeave={() => setActive(null)}
-                onFocus={() => setActive(index)}
-                tabIndex={0}
-              />
+              <g key={`${point.label}-${index}`}>
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={3}
+                  fill="var(--panel)"
+                  stroke="var(--accent)"
+                  strokeWidth="1.6"
+                />
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={10}
+                  fill="transparent"
+                  onMouseEnter={() => setActive(index)}
+                  onMouseLeave={() => setActive(null)}
+                  onFocus={() => setActive(index)}
+                  tabIndex={0}
+                />
+              </g>
             ))}
             {active != null && coords[active] ? (
               <circle

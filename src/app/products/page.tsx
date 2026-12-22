@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { Banner, Field, PageHeader, Panel, inputClass } from "@/components/ui";
 import { createProductAction } from "@/lib/actions";
 import { sql } from "@/lib/db";
-import { catalogLabel, catalogSwatch } from "@/lib/catalog";
+import { ProductMark } from "@/components/product-mark";
 import { isLowStock, money } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import type { Product } from "@/lib/types";
@@ -17,6 +17,7 @@ export default async function ProductsPage() {
     Product & {
       barcode: string | null;
       category: string | null;
+      image_url: string | null;
     }
   >("select * from products where company_id = $1 order by name", [companyId]);
 
@@ -40,9 +41,7 @@ export default async function ProductsPage() {
         <div className="product-gallery">
           {products.map((product) => (
             <Link key={product.id} href={`/products/${product.id}`} className="product-tile">
-              <div className={`product-swatch ${catalogSwatch(product.category)}`}>
-                <span>{catalogLabel(product.category)}</span>
-              </div>
+              <ProductMark category={product.category} name={product.name} imageUrl={product.image_url} />
               <div className="product-tile-body">
                 <p className="font-serif text-2xl leading-tight">{product.name}</p>
                 <p className="mt-2 text-sm text-[var(--muted)]">

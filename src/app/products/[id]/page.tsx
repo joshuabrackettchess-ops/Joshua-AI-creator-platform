@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
+import { ProductMark } from "@/components/product-mark";
 import { Banner, Field, PageHeader, Panel, StatusBadge, inputClass } from "@/components/ui";
 import { deleteProductAction, restockProductAction, updateProductAction } from "@/lib/actions";
 import { sql } from "@/lib/db";
@@ -72,37 +73,30 @@ export default async function ProductDetailPage({
       <PageHeader
         eyebrow="Catalog"
         title={product.name}
-        description={`${product.sku} · ${product.unit} · ${location[0]?.name ?? "Unassigned location"}`}
+        description={product.description ?? `${product.sku} · ${location[0]?.name ?? "Unassigned location"}`}
         action={
           <Link href="/products" className="btn btn-secondary">
-            Back to products
+            All products
           </Link>
         }
       />
-      <div className="grid items-start gap-4 xl:grid-cols-[280px_1fr]">
-        <Panel>
-          <div className="grid aspect-square place-items-center overflow-hidden rounded-[10px] bg-[var(--panel-2)]">
-            {product.image_url ? (
-              <>
-                {/* Arbitrary merchant image URLs are stored as-is. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
-              </>
-            ) : (
-              <span className="text-sm text-[var(--muted)]">No image</span>
-            )}
-          </div>
-          <div className="mt-4 space-y-2 text-sm">
-            <p className="flex justify-between"><span className="text-[var(--muted)]">Price</span><span>{money(product.unit_price)}</span></p>
-            <p className="flex justify-between"><span className="text-[var(--muted)]">Cost</span><span>{money(product.cost)}</span></p>
-            <p className="flex justify-between"><span className="text-[var(--muted)]">Stock</span><span>{product.stock_qty}</span></p>
-            <p className="flex justify-between"><span className="text-[var(--muted)]">Barcode</span><span>{product.barcode ?? "—"}</span></p>
+      <div className="product-hero">
+        <ProductMark category={product.category} name={product.name} imageUrl={product.image_url} />
+        <div>
+          <p className="home-kicker">{product.sku}</p>
+          <p className="home-figure">{money(product.unit_price)}</p>
+          <p className="mt-3 text-sm text-[var(--muted)]">
+            {product.stock_qty} {product.unit} · cost {money(product.cost)} · {location[0]?.name ?? "Unassigned"}
+          </p>
+          <div className="mt-4">
             {isLowStock(product) ? <StatusBadge value="Low stock" /> : <StatusBadge value="In stock" />}
           </div>
-        </Panel>
-        <div className="space-y-4">
+        </div>
+      </div>
+      <div className="mt-8 grid items-start gap-5 xl:grid-cols-[1fr_320px]">
+        <div className="space-y-5">
           <Panel>
-            <h2 className="mb-3 font-medium">Product information</h2>
+            <h2 className="mb-3 font-serif text-2xl">Product information</h2>
             <ActionForm action={updateProductAction} submitLabel="Update product">
               <input type="hidden" name="id" value={product.id} />
               <div className="grid gap-3 md:grid-cols-2">
@@ -115,7 +109,7 @@ export default async function ProductDetailPage({
             </ActionForm>
           </Panel>
           <Panel>
-            <h2 className="mb-3 font-medium">Details and variations</h2>
+            <h2 className="mb-3 font-serif text-2xl">Details and variations</h2>
             <ActionForm action={saveProductDetailsAction} submitLabel="Save details">
               <input type="hidden" name="id" value={product.id} />
               <div className="grid gap-3 md:grid-cols-2">
@@ -142,38 +136,40 @@ export default async function ProductDetailPage({
               </div>
             </ActionForm>
           </Panel>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Panel>
-              <ActionForm action={restockProductAction} submitLabel="Restock">
-                <input type="hidden" name="id" value={product.id} />
-                <Field label="Add stock">
-                  <input className={inputClass} name="quantity" type="number" min="1" defaultValue={10} required />
-                </Field>
-              </ActionForm>
-            </Panel>
-            <Panel>
-              <ActionForm action={adjustStockAction} submitLabel="Adjust stock">
-                <input type="hidden" name="id" value={product.id} />
-                <Field label="Quantity change"><input className={inputClass} name="quantity" type="number" defaultValue={-1} /></Field>
-                <Field label="Reason"><input className={inputClass} name="reason" defaultValue="adjustment" /></Field>
-              </ActionForm>
-            </Panel>
-          </div>
           <Panel>
-            <h2 className="mb-3 font-medium">Sales history</h2>
+            <h2 className="mb-3 font-serif text-2xl">Sales history</h2>
             {sales.length === 0 ? <p className="text-sm text-[var(--muted)]">No sales yet.</p> : (
-              <ul className="space-y-2 text-sm">
+              <ul className="divide-y divide-[var(--line)]">
                 {sales.map((sale) => (
-                  <li key={`${sale.order_id}-${sale.created_at}`} className="flex justify-between">
-                    <Link href={`/sales/${sale.order_id}`} className="text-[var(--accent)]">Sale #{sale.order_id}</Link>
-                    <span>{sale.quantity} · {money(sale.unit_price)} · {when(sale.created_at)}</span>
+                  <li key={`${sale.order_id}-${sale.created_at}`} className="flex items-baseline justify-between gap-3 py-3">
+                    <Link href={`/sales/${sale.order_id}`} className="font-serif text-xl">Sale #{sale.order_id}</Link>
+                    <span className="text-sm text-[var(--muted)]">{sale.quantity} · {money(sale.unit_price)} · {when(sale.created_at)}</span>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
+        </div>
+        <div className="space-y-5">
           <Panel>
-            <h2 className="mb-3 font-medium">Purchase history</h2>
+            <h2 className="mb-3 font-serif text-2xl">Restock</h2>
+            <ActionForm action={restockProductAction} submitLabel="Restock">
+              <input type="hidden" name="id" value={product.id} />
+              <Field label="Add stock">
+                <input className={inputClass} name="quantity" type="number" min="1" defaultValue={10} required />
+              </Field>
+            </ActionForm>
+          </Panel>
+          <Panel>
+            <h2 className="mb-3 font-serif text-2xl">Adjust stock</h2>
+            <ActionForm action={adjustStockAction} submitLabel="Adjust stock">
+              <input type="hidden" name="id" value={product.id} />
+              <Field label="Quantity change"><input className={inputClass} name="quantity" type="number" defaultValue={-1} /></Field>
+              <Field label="Reason"><input className={inputClass} name="reason" defaultValue="adjustment" /></Field>
+            </ActionForm>
+          </Panel>
+          <Panel>
+            <h2 className="mb-3 font-serif text-2xl">Purchase history</h2>
             {purchases.length === 0 ? <p className="text-sm text-[var(--muted)]">No purchase orders yet.</p> : (
               <ul className="space-y-2 text-sm">
                 {purchases.map((row) => (
@@ -186,11 +182,11 @@ export default async function ProductDetailPage({
             )}
           </Panel>
           <Panel>
-            <h2 className="mb-3 font-medium">Stock movements</h2>
+            <h2 className="mb-3 font-serif text-2xl">Stock movements</h2>
             {movements.length === 0 ? <p className="text-sm text-[var(--muted)]">No movements recorded.</p> : (
               <ul className="space-y-2 text-sm">
                 {movements.map((row, index) => (
-                  <li key={index} className="flex justify-between">
+                  <li key={index} className="flex justify-between gap-3">
                     <span>{row.reason}</span>
                     <span>{row.quantity} · {when(row.created_at)}</span>
                   </li>

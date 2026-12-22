@@ -40,11 +40,9 @@ export function DataTable({
 }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
-  const [sortKey, setSortKey] = useState(defaultSortKey ?? columns[0]?.key ?? "id");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">(defaultSortDir);
   const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string[]>([]);
   const pageSize = 25;
+  const sortKey = defaultSortKey ?? columns[0]?.key ?? "id";
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -64,22 +62,20 @@ export function DataTable({
         /^[$0-9,.\s-]+$/.test(left) &&
         /^[$0-9,.\s-]+$/.test(right);
       const result = numeric ? leftNum - rightNum : left.localeCompare(right);
-      return sortDir === "asc" ? result : -result;
+      return defaultSortDir === "asc" ? result : -result;
     });
     return next;
-  }, [query, rows, sortDir, sortKey, status]);
+  }, [defaultSortDir, query, rows, sortKey, status]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pageCount);
   const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
-  const allVisibleSelected = visible.length > 0 && visible.every((row) => selected.includes(row.id));
   const titleColumn = columns[0];
   const figureColumn = [...columns].reverse().find((column) => column.align === "right");
 
-  function exportRows(onlySelected: boolean) {
-    const source = onlySelected ? filtered.filter((row) => selected.includes(row.id)) : filtered;
+  function exportRows() {
     const header = columns.map((column) => column.label).join(",");
-    const body = source
+    const body = filtered
       .map((row) =>
         columns
           .map((column) => `"${String(row.cells[column.key] ?? "").replaceAll('"', '""')}"`)
@@ -98,72 +94,45 @@ export function DataTable({
   return (
     <div>
       <div className="ledger-toolbar">
-        <label className="min-w-[220px] flex-1 text-sm">
-          <span className="mb-1.5 block text-[var(--muted)]">Find</span>
-          <input
-            className="field-control"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(1);
-            }}
-            placeholder="Name, number, or status"
-          />
-        </label>
+        <input
+          className="field-control ledger-find"
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setPage(1);
+          }}
+          placeholder="Find a name, number, or status"
+          aria-label="Find"
+        />
         {filters ? (
-          <label className="text-sm">
-            <span className="mb-1.5 block text-[var(--muted)]">Show</span>
-            <select
-              className="field-control"
-              value={status}
-              onChange={(event) => {
-                setStatus(event.target.value);
+          <div className="ledger-chips" role="group" aria-label="Show">
+            <button
+              className={status === "all" ? "ledger-chip is-on" : "ledger-chip"}
+              type="button"
+              onClick={() => {
+                setStatus("all");
                 setPage(1);
               }}
             >
-              <option value="all">All</option>
-              {filters.map((filter) => (
-                <option key={filter.value} value={filter.value}>
-                  {filter.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        <label className="text-sm">
-          <span className="mb-1.5 block text-[var(--muted)]">Sort</span>
-          <select
-            className="field-control"
-            value={sortKey}
-            onChange={(event) => {
-              setSortKey(event.target.value);
-              setPage(1);
-            }}
-          >
-            {columns.map((column) => (
-              <option key={column.key} value={column.key}>
-                {column.label}
-              </option>
+              All
+            </button>
+            {filters.map((filter) => (
+              <button
+                key={filter.value}
+                className={status === filter.value ? "ledger-chip is-on" : "ledger-chip"}
+                type="button"
+                onClick={() => {
+                  setStatus(filter.value);
+                  setPage(1);
+                }}
+              >
+                {filter.label}
+              </button>
             ))}
-          </select>
-        </label>
-        <button
-          className="btn btn-secondary"
-          type="button"
-          onClick={() => setSortDir((value) => (value === "asc" ? "desc" : "asc"))}
-        >
-          {sortDir === "asc" ? "Ascending" : "Descending"}
-        </button>
-        <button className="btn btn-secondary" type="button" onClick={() => exportRows(false)}>
-          Export
-        </button>
-        <button
-          className="btn btn-secondary"
-          type="button"
-          disabled={selected.length === 0}
-          onClick={() => exportRows(true)}
-        >
-          Export selected
+          </div>
+        ) : null}
+        <button className="ledger-download" type="button" onClick={exportRows}>
+          Download
         </button>
       </div>
       {filtered.length === 0 ? (
@@ -173,26 +142,6 @@ export function DataTable({
         </div>
       ) : (
         <>
-          <div className="ledger-select">
-            <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
-              <input
-                type="checkbox"
-                checked={allVisibleSelected}
-                onChange={() => {
-                  if (allVisibleSelected) {
-                    setSelected((currentSelected) =>
-                      currentSelected.filter((id) => !visible.some((row) => row.id === id)),
-                    );
-                  } else {
-                    setSelected((currentSelected) => [
-                      ...new Set([...currentSelected, ...visible.map((row) => row.id)]),
-                    ]);
-                  }
-                }}
-              />
-              Select this page
-            </label>
-          </div>
           <ul className="ledger-list">
             {visible.map((row) => {
               const title = titleColumn ? row.cells[titleColumn.key] : row.id;
@@ -203,18 +152,6 @@ export function DataTable({
                 .join(" · ");
               return (
                 <li key={row.id} className="ledger-row">
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(row.id)}
-                    onChange={() =>
-                      setSelected((currentSelected) =>
-                        currentSelected.includes(row.id)
-                          ? currentSelected.filter((id) => id !== row.id)
-                          : [...currentSelected, row.id],
-                      )
-                    }
-                    aria-label={`Select ${title}`}
-                  />
                   <div className="min-w-0">
                     {row.href ? (
                       <Link href={row.href} className="ledger-title">
@@ -235,29 +172,31 @@ export function DataTable({
           </ul>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--muted)]">
             <p>
-              {selected.length} selected · {filtered.length} records
+              {filtered.length} {filtered.length === 1 ? "record" : "records"}
             </p>
-            <div className="flex items-center gap-2">
-              <button
-                className="btn btn-secondary"
-                type="button"
-                disabled={current <= 1}
-                onClick={() => setPage((value) => Math.max(1, value - 1))}
-              >
-                Previous
-              </button>
-              <span>
-                Page {current} of {pageCount}
-              </span>
-              <button
-                className="btn btn-secondary"
-                type="button"
-                disabled={current >= pageCount}
-                onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
-              >
-                Next
-              </button>
-            </div>
+            {pageCount > 1 ? (
+              <div className="flex items-center gap-2">
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  disabled={current <= 1}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                >
+                  Previous
+                </button>
+                <span>
+                  Page {current} of {pageCount}
+                </span>
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  disabled={current >= pageCount}
+                  onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+                >
+                  Next
+                </button>
+              </div>
+            ) : null}
           </div>
         </>
       )}

@@ -18,11 +18,11 @@ export default async function NotificationsPage() {
         {notifications.length === 0 ? (
           <EmptyState title="You’re caught up" body="Alerts appear here when stock is low or invoices are overdue." />
         ) : (
-          <ul className="divide-y divide-[var(--line)] text-sm">
+          <ul className="divide-y divide-[var(--line)]">
             {notifications.map((item) => (
-              <li key={item.id} className="py-3">
-                <p className="font-medium">{item.title}</p>
-                <p className="text-[var(--muted)]">
+              <li key={item.id} className="py-4">
+                <p className="font-serif text-2xl">{item.title}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">
                   {item.body} · {when(item.created_at)}
                 </p>
               </li>

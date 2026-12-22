@@ -26,7 +26,7 @@ export async function WorkOrders({
 
   return (
     <>
-      <PageHeader title={title} description={description} />
+      <PageHeader eyebrow="Operations" title={title} description={description} />
       <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
         <Panel>
           <ActionForm action={createWorkOrderAction} submitLabel="Create work order">
@@ -50,10 +50,21 @@ export async function WorkOrders({
           </ActionForm>
         </Panel>
         <Panel>
-          <ul className="space-y-3 text-sm">
+          <ul className="divide-y divide-[var(--line)]">
+            {orders.length === 0 ? (
+              <li className="py-8">
+                <p className="font-serif text-2xl">No work on the floor</p>
+                <p className="mt-2 text-sm text-[var(--muted)]">Create the first order on the left. Completing it uses the material you assign.</p>
+              </li>
+            ) : null}
             {orders.map((order) => (
-              <li key={order.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] p-3">
-                <span>{order.title} · {order.status} · {order.assignee ?? "unassigned"}</span>
+              <li key={order.id} className="flex items-center justify-between gap-3 py-4">
+                <span>
+                  <span className="font-serif text-2xl">{order.title}</span>
+                  <span className="mt-1 block text-sm capitalize text-[var(--muted)]">
+                    {order.status} · {order.assignee ?? "Unassigned"}
+                  </span>
+                </span>
                 {order.status !== "completed" ? (
                   <form action={completeWorkOrderAction}>
                     <input type="hidden" name="id" value={order.id} />
