@@ -1,16 +1,27 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { setupCanvas } from "@/games/canvas";
-import { glow } from "@/games/fx";
+import { drawArtBackdrop, loadArt } from "@/games/backdrop";
+import { roundRect, setupCanvas } from "@/games/canvas";
+import {
+  addFloater,
+  burst,
+  drawFloaters,
+  drawParticles,
+  glow,
+  stepParticles,
+  type Floater,
+  type Particle,
+} from "@/games/fx";
 import type { PlayProps } from "@/games/types";
 import { sfx } from "@/lib/audio";
 
 const COLS = 10;
 const ROWS = 18;
-const CELL = 22;
-const W = COLS * CELL;
-const H = ROWS * CELL;
+const CELL = 24;
+const PAD = 28;
+const W = COLS * CELL + PAD * 2;
+const H = ROWS * CELL + PAD * 2;
 
 const SHAPES = [
   [[1, 1, 1, 1]],
@@ -54,15 +65,21 @@ export function StackFall({ playing, resetKey, difficulty, onScore, onGameOver }
     if (!canvas) return;
     const ctx = setupCanvas(canvas, W, H);
     if (!ctx) return;
+    const art = loadArt("/art/stack-fall.jpg");
 
     const board = Array.from({ length: ROWS }, () => Array<string | 0>(COLS).fill(0));
     let piece = spawn();
     let score = 0;
+    let lines = 0;
+    let level = 1;
     let acc = 0;
     let drop = difficulty === "easy" ? 0.9 : difficulty === "hard" ? 0.48 : 0.7;
     let alive = true;
     let last = performance.now();
     let raf = 0;
+    const particles: Particle[] = [];
+    const floaters: Floater[] = [];
+    let flash = 0;
 
     const collides = (next: Piece) =>
       next.shape.some((row, y) =>
@@ -80,9 +97,14 @@ export function StackFall({ playing, resetKey, difficulty, onScore, onGameOver }
           if (cell && piece.y + y >= 0) board[piece.y + y][piece.x + x] = piece.color;
         });
       });
+      sfx.tap();
+      burst(particles, PAD + (piece.x + 1) * CELL, PAD + (piece.y + 1) * CELL, piece.color, 8);
       let cleared = 0;
       for (let y = ROWS - 1; y >= 0; y--) {
         if (board[y].every((cell) => cell !== 0)) {
+          for (let x = 0; x < COLS; x++) {
+            burst(particles, PAD + x * CELL + CELL / 2, PAD + y * CELL + CELL / 2, board[y][x] as string, 4);
+          }
           board.splice(y, 1);
           board.unshift(Array<string | 0>(COLS).fill(0));
           cleared += 1;
@@ -90,10 +112,15 @@ export function StackFall({ playing, resetKey, difficulty, onScore, onGameOver }
         }
       }
       if (cleared) {
-        score += [0, 100, 250, 450, 700][cleared] ?? 700;
+        const gained = ([0, 100, 250, 450, 700][cleared] ?? 700) * level;
+        score += gained;
+        lines += cleared;
+        level = 1 + Math.floor(lines / 6);
         onScore(score);
         sfx.clear();
-        drop = Math.max(0.18, drop - 0.03 * cleared);
+        flash = 0.18;
+        addFloater(floaters, W / 2, 40, `+${gained}`);
+        drop = Math.max(0.16, drop - 0.03 * cleared);
       }
       piece = spawn();
       if (collides(piece)) {
@@ -147,38 +174,75 @@ export function StackFall({ playing, resetKey, difficulty, onScore, onGameOver }
     window.addEventListener("keydown", onKey);
     window.addEventListener("stack-pad", onPad);
 
-    const draw = () => {
-      ctx.fillStyle = "#08101c";
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = "rgba(255,255,255,0.04)";
-      for (let x = 0; x <= COLS; x++) {
-        ctx.beginPath();
-        ctx.moveTo(x * CELL, 0);
-        ctx.lineTo(x * CELL, H);
+    const drawGem = (x: number, y: number, color: string, ghost = false) => {
+      const px = PAD + x * CELL + 2;
+      const py = PAD + y * CELL + 2;
+      if (ghost) {
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        roundRect(ctx, px, py, CELL - 4, CELL - 4, 5);
         ctx.stroke();
+        return;
       }
+      const g = ctx.createLinearGradient(px, py, px + CELL, py + CELL);
+      g.addColorStop(0, "#ffffff");
+      g.addColorStop(0.2, color);
+      g.addColorStop(1, "#120814");
+      glow(ctx, color, 14);
+      ctx.fillStyle = g;
+      roundRect(ctx, px, py, CELL - 4, CELL - 4, 4);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.beginPath();
+      ctx.moveTo(px + 3, py + 8);
+      ctx.lineTo(px + (CELL - 4) / 2, py + 3);
+      ctx.lineTo(px + CELL - 8, py + 8);
+      ctx.lineTo(px + (CELL - 4) / 2, py + CELL - 8);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,0.28)";
+      ctx.beginPath();
+      ctx.moveTo(px + 5, py + 5);
+      ctx.lineTo(px + 11, py + 5);
+      ctx.lineTo(px + 5, py + 11);
+      ctx.fill();
+    };
+
+    const draw = (dt: number) => {
+      drawArtBackdrop(ctx, art, W, H, 0.58);
+      ctx.fillStyle = "rgba(8, 10, 18, 0.52)";
+      roundRect(ctx, 12, 12, W - 24, H - 24, 16);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(240, 180, 41, 0.45)";
+      ctx.lineWidth = 4;
+      roundRect(ctx, 12, 12, W - 24, H - 24, 16);
+      ctx.stroke();
+
       let ghostY = piece.y;
       while (!collides({ ...piece, y: ghostY + 1 })) ghostY += 1;
       board.forEach((row, y) => {
         row.forEach((cell, x) => {
           if (!cell) return;
-          glow(ctx, cell, 8);
-          ctx.fillStyle = cell;
-          ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+          drawGem(x, y, cell);
         });
       });
-      ctx.shadowBlur = 0;
       piece.shape.forEach((row, y) => {
         row.forEach((cell, x) => {
           if (!cell) return;
-          ctx.fillStyle = "rgba(255,255,255,0.12)";
-          ctx.fillRect((piece.x + x) * CELL + 1, (ghostY + y) * CELL + 1, CELL - 2, CELL - 2);
-          glow(ctx, piece.color, 10);
-          ctx.fillStyle = piece.color;
-          ctx.fillRect((piece.x + x) * CELL + 1, (piece.y + y) * CELL + 1, CELL - 2, CELL - 2);
+          drawGem(piece.x + x, ghostY + y, piece.color, true);
+          drawGem(piece.x + x, piece.y + y, piece.color);
         });
       });
-      ctx.shadowBlur = 0;
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(255, 244, 204, ${flash})`;
+        ctx.fillRect(PAD, PAD, COLS * CELL, ROWS * CELL);
+        flash -= dt;
+      }
+      drawParticles(ctx, particles);
+      drawFloaters(ctx, floaters, dt);
+      ctx.fillStyle = "#fff4cc";
+      ctx.font = "700 13px sans-serif";
+      ctx.fillText(`Lv ${level}`, 20, 24);
     };
 
     const tick = (now: number) => {
@@ -193,7 +257,8 @@ export function StackFall({ playing, resetKey, difficulty, onScore, onGameOver }
           else merge();
         }
       }
-      draw();
+      stepParticles(particles, dt);
+      draw(dt);
       raf = requestAnimationFrame(tick);
     };
 

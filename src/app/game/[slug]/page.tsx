@@ -30,9 +30,9 @@ export default async function GamePage({
         </div>
       </section>
 
-      <section className="detail-layout">
+      <section className="detail-layout cabinet-page">
         <GamePlayer gameId={game.id} title={game.title} />
-        <aside className="panel side-panel">
+        <aside className="panel side-panel cabinet-side">
           <h2>How to play</h2>
           <ul className="howto">
             {game.howTo.map((step) => (

@@ -14,7 +14,7 @@ import { Trailblaze, TrailblazePad } from "@/games/trailblaze";
 import { TwinCourt } from "@/games/twin-court";
 import type { Difficulty, GameStatus, PlayProps } from "@/games/types";
 import { useLibrary } from "@/components/library-provider";
-import type { GameId } from "@/lib/catalog";
+import { getGame, type GameId } from "@/lib/catalog";
 
 const SPACE_USED_BY_GAME = new Set<GameId>([
   "kite-drift",
@@ -43,6 +43,7 @@ export function GamePlayer({ gameId, title }: { gameId: GameId; title: string })
   const [difficulty, setDifficulty] = useState<Difficulty>("normal");
   const [fullscreen, setFullscreen] = useState(false);
   const Player = PLAYERS[gameId];
+  const meta = getGame(gameId);
   const statusRef = useRef(status);
   statusRef.current = status;
   const frameRef = useRef<HTMLDivElement>(null);
@@ -116,7 +117,12 @@ export function GamePlayer({ gameId, title }: { gameId: GameId; title: string })
   }, [status, title, score, scores, gameId]);
 
   return (
-    <div className={`player-frame${fullscreen ? " fullscreen" : ""}`} ref={frameRef}>
+    <div className={`player-frame cabinet${fullscreen ? " fullscreen" : ""}`} ref={frameRef}>
+      <div className="cabinet-marquee">
+        <span>Lantern Arcade</span>
+        <strong>{title}</strong>
+        <span>{meta?.category ?? "arcade"}</span>
+      </div>
       <div className="player-toolbar">
         <div className="score-pills">
           <span className="pill">Score {score}</span>
@@ -163,7 +169,7 @@ export function GamePlayer({ gameId, title }: { gameId: GameId; title: string })
           <MuteToggle />
         </div>
       </div>
-      <div className="stage">
+      <div className="stage cabinet-screen">
         <Player
           playing={status === "playing"}
           resetKey={resetKey}

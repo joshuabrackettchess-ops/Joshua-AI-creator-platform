@@ -67,23 +67,32 @@ function stuck(board: Board) {
   );
 }
 
+function highest(board: Board) {
+  return board.flat().reduce((max, cell) => Math.max(max, cell), 0);
+}
+
 export function TileMerge({ playing, resetKey, difficulty, onScore, onGameOver }: PlayProps) {
   const [board, setBoard] = useState<Board>(() => empty());
-  const [score, setScore] = useState(0);
+  const [flash, setFlash] = useState(false);
+  const [goal, setGoal] = useState(false);
   const playingRef = useRef(playing);
   playingRef.current = playing;
   const boardRef = useRef(board);
   boardRef.current = board;
   const scoreRef = useRef(0);
+  const goalRef = useRef(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const target = difficulty === "easy" ? 1024 : 2048;
 
   useEffect(() => {
     const hard = difficulty === "hard";
     const start = spawn(spawn(empty(), hard), hard);
     boardRef.current = start;
     setBoard(start);
-    setScore(0);
     scoreRef.current = 0;
+    goalRef.current = false;
+    setGoal(false);
+    setFlash(false);
     onScore(0);
   }, [resetKey, difficulty, onScore]);
 
@@ -93,13 +102,20 @@ export function TileMerge({ playing, resetKey, difficulty, onScore, onGameOver }
     if (!result.changed) return;
     const next = spawn(result.board, difficulty === "hard");
     const total = scoreRef.current + result.gained;
-    if (result.gained) sfx.pickup();
-    else sfx.tap();
+    if (result.gained) {
+      sfx.pickup();
+      setFlash(true);
+      window.setTimeout(() => setFlash(false), 180);
+    } else sfx.tap();
     boardRef.current = next;
     scoreRef.current = total;
     setBoard(next);
-    setScore(total);
     onScore(total);
+    if (!goalRef.current && highest(next) >= target) {
+      goalRef.current = true;
+      setGoal(true);
+      sfx.win();
+    }
     if (stuck(next)) {
       sfx.lose();
       onGameOver(total);
@@ -129,7 +145,7 @@ export function TileMerge({ playing, resetKey, difficulty, onScore, onGameOver }
 
   return (
     <div
-      className="dom-game"
+      className={`dom-game merge-board${flash ? " flash" : ""}`}
       onTouchStart={(event) => {
         const t = event.changedTouches[0];
         touch.current = { x: t.clientX, y: t.clientY };
@@ -144,6 +160,10 @@ export function TileMerge({ playing, resetKey, difficulty, onScore, onGameOver }
         else apply(dy > 0 ? "down" : "up");
       }}
     >
+      <p className="board-hud">
+        Highest {highest(board) || 0} · Goal {target}
+        {goal ? " · Lantern lit" : ""}
+      </p>
       <div className="merge-grid" aria-label="Tile Merge board">
         {board.flat().map((cell, index) => (
           <div key={index} className="merge-cell" data-v={cell || undefined}>
@@ -151,7 +171,6 @@ export function TileMerge({ playing, resetKey, difficulty, onScore, onGameOver }
           </div>
         ))}
       </div>
-      <p className="muted">Score {score}</p>
     </div>
   );
 }

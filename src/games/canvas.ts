@@ -6,11 +6,12 @@ export function setupCanvas(
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
-  canvas.style.width = "auto";
+  canvas.style.width = "100%";
   canvas.style.height = "auto";
   canvas.style.maxWidth = "100%";
-  canvas.style.maxHeight = "min(70vh, 640px)";
+  canvas.style.maxHeight = "min(74vh, 720px)";
   canvas.style.margin = "0 auto";
+  canvas.style.objectFit = "contain";
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

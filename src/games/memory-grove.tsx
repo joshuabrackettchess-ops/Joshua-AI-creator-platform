@@ -34,8 +34,12 @@ export function MemoryGrove({ playing, resetKey, difficulty, onScore, onGameOver
   const [picked, setPicked] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [lock, setLock] = useState(false);
+  const [round, setRound] = useState(1);
+  const [burst, setBurst] = useState<number | null>(null);
   const cardsRef = useRef(cards);
   cardsRef.current = cards;
+  const roundRef = useRef(1);
+  const scoreRef = useRef(0);
 
   useEffect(() => {
     const next = deal();
@@ -44,13 +48,18 @@ export function MemoryGrove({ playing, resetKey, difficulty, onScore, onGameOver
     setPicked([]);
     setMoves(0);
     setLock(false);
+    setRound(1);
+    roundRef.current = 1;
+    scoreRef.current = 0;
+    setBurst(null);
     onScore(0);
   }, [resetKey, onScore]);
 
   const hidden = !playing;
+  const rounds = difficulty === "easy" ? 2 : 3;
 
-  const scoreFor = (nextMoves: number, matched: number) =>
-    Math.max(0, matched * 50 - nextMoves * 4);
+  const scoreFor = (nextMoves: number, matched: number, currentRound: number) =>
+    Math.max(0, matched * 50 * currentRound - nextMoves * 4);
 
   const flip = (id: number) => {
     if (!playing || lock) return;
@@ -71,6 +80,7 @@ export function MemoryGrove({ playing, resetKey, difficulty, onScore, onGameOver
     setLock(true);
     const [a, b] = nextPicked;
     const match = nextCards[a].icon === nextCards[b].icon;
+    const hideAfter = Math.max(280, (difficulty === "hard" ? 480 : 650) - (roundRef.current - 1) * 80);
     window.setTimeout(() => {
       const updated = cardsRef.current.map((item) => {
         if (item.id !== a && item.id !== b) return item;
@@ -81,23 +91,38 @@ export function MemoryGrove({ playing, resetKey, difficulty, onScore, onGameOver
       cardsRef.current = updated;
       setCards(updated);
       const matchedPairs = updated.filter((item) => item.matched).length / 2;
-      const score = scoreFor(nextMoves, matchedPairs);
-      onScore(score);
+      scoreRef.current = Math.max(0, scoreFor(nextMoves, matchedPairs, roundRef.current) + (roundRef.current - 1) * 200);
+      onScore(scoreRef.current);
+      if (match) {
+        sfx.pickup();
+        setBurst(a);
+        window.setTimeout(() => setBurst(null), 280);
+      }
       if (matchedPairs === ICONS.length) {
-        sfx.win();
-        onGameOver(score);
+        if (roundRef.current >= rounds) {
+          sfx.win();
+          onGameOver(scoreRef.current);
+        } else {
+          sfx.clear();
+          const nextRound = roundRef.current + 1;
+          roundRef.current = nextRound;
+          setRound(nextRound);
+          const dealt = deal();
+          cardsRef.current = dealt;
+          setCards(dealt);
+          setMoves(0);
+        }
       }
       setPicked([]);
       setLock(false);
-      if (match) sfx.pickup();
-    }, difficulty === "hard" ? 480 : 650);
+    }, hideAfter);
   };
 
-  const label = useMemo(() => `Moves ${moves}`, [moves]);
+  const label = useMemo(() => `Round ${round}/${rounds} · Moves ${moves}`, [round, rounds, moves]);
 
   return (
-    <div className="dom-game">
-      <p className="muted">{label}</p>
+    <div className="dom-game grove-board">
+      <p className="board-hud">{label}</p>
       <div className="memory-grid">
         {cards.map((card) => {
           const show = !hidden && (card.open || card.matched);
@@ -105,11 +130,11 @@ export function MemoryGrove({ playing, resetKey, difficulty, onScore, onGameOver
             <button
               key={card.id}
               type="button"
-              className={`tile${show ? " flipped" : ""}${card.matched ? " matched" : ""}`}
+              className={`tile${show ? " flipped" : ""}${card.matched ? " matched" : ""}${burst === card.id ? " pop" : ""}`}
               onClick={() => flip(card.id)}
               aria-label={show ? card.icon : "Hidden lantern"}
             >
-              {show ? card.icon : "✦"}
+              <span className="tile-face">{show ? card.icon : "🏮"}</span>
             </button>
           );
         })}
