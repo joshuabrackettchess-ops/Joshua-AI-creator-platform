@@ -31,21 +31,26 @@ export default async function DeliveriesPage() {
             { value: "delivered", label: "Delivered" },
           ]}
           columns={[
-            { key: "order", label: "Order" },
             { key: "customer", label: "Customer" },
+            { key: "order", label: "Order" },
             { key: "status", label: "Status" },
-            { key: "total", label: "Total", align: "right" },
             { key: "when", label: "When" },
+            { key: "total", label: "Total", align: "right" },
           ]}
           rows={orders.map((order) => ({
             id: String(order.id),
             href: `/orders/${order.id}`,
             search: `${order.id} ${order.customer_name ?? "Walk-in"} ${order.status}`,
             status: order.status,
-            sort: { order: String(order.id).padStart(8, "0"), when: new Date(order.created_at).toISOString() },
-            cells: {
-              order: `#${order.id}`,
+            sort: {
               customer: order.customer_name ?? "Walk-in",
+              order: String(order.id).padStart(8, "0"),
+              when: new Date(order.created_at).toISOString(),
+              total: String(order.total),
+            },
+            cells: {
+              customer: order.customer_name ?? "Walk-in",
+              order: `#${order.id}`,
               status: order.status,
               total: money(order.total),
               when: when(order.created_at),

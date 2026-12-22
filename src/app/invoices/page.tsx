@@ -30,11 +30,11 @@ export default async function InvoicesPage() {
             { value: "overdue", label: "Overdue" },
           ]}
           columns={[
-            { key: "invoice", label: "Invoice" },
             { key: "customer", label: "Customer" },
-            { key: "amount", label: "Amount", align: "right" },
+            { key: "invoice", label: "Invoice" },
             { key: "due", label: "Due" },
             { key: "status", label: "Status" },
+            { key: "amount", label: "Amount", align: "right" },
           ]}
           rows={invoices.map((invoice) => {
             const status = isOverdue(invoice) ? "overdue" : invoice.status;
@@ -43,10 +43,15 @@ export default async function InvoicesPage() {
               href: `/invoices/${invoice.id}`,
               search: `${invoice.invoice_number} ${invoice.customer_name ?? "Walk-in"} ${status}`,
               status,
-              sort: { invoice: String(invoice.id).padStart(8, "0"), due: invoice.due_at ?? "" },
-              cells: {
-                invoice: invoice.invoice_number,
+              sort: {
                 customer: invoice.customer_name ?? "Walk-in",
+                invoice: String(invoice.id).padStart(8, "0"),
+                due: invoice.due_at ?? "",
+                amount: String(invoice.amount),
+              },
+              cells: {
+                customer: invoice.customer_name ?? "Walk-in",
+                invoice: invoice.invoice_number,
                 amount: money(invoice.amount),
                 due: day(invoice.due_at),
                 status,

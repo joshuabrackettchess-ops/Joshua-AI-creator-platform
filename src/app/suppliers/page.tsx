@@ -54,7 +54,7 @@ export default async function SuppliersPage() {
           />
         </Panel>
         <Panel>
-          <h2 className="mb-3 font-medium">Add supplier</h2>
+          <h2 className="mb-3 font-serif text-2xl">Add supplier</h2>
           <ActionForm action={createSupplierAction} submitLabel="Add supplier">
             <Field label="Name"><input className={inputClass} name="name" required /></Field>
             <Field label="Contact"><input className={inputClass} name="contact_name" /></Field>

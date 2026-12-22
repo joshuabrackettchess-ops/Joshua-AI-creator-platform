@@ -32,21 +32,26 @@ export default async function SalesPage() {
           emptyTitle="No matching sales"
           emptyBody="Record a sale to update stock and generate an invoice."
           columns={[
-            { key: "sale", label: "Sale" },
             { key: "customer", label: "Customer" },
+            { key: "sale", label: "Sale" },
             { key: "status", label: "Status" },
-            { key: "total", label: "Total", align: "right" },
             { key: "when", label: "When" },
+            { key: "total", label: "Total", align: "right" },
           ]}
           rows={orders.map((order) => ({
             id: String(order.id),
             href: `/sales/${order.id}`,
             search: `${order.id} ${order.customer_name ?? "Walk-in"} ${order.status}`,
             status: order.status,
-            sort: { sale: String(order.id).padStart(8, "0"), when: new Date(order.created_at).toISOString() },
-            cells: {
-              sale: `#${order.id}`,
+            sort: {
               customer: order.customer_name ?? "Walk-in",
+              sale: String(order.id).padStart(8, "0"),
+              when: new Date(order.created_at).toISOString(),
+              total: String(order.total),
+            },
+            cells: {
+              customer: order.customer_name ?? "Walk-in",
+              sale: `#${order.id}`,
               status: order.status,
               total: money(order.total),
               when: when(order.created_at),

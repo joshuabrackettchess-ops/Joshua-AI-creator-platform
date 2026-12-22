@@ -36,7 +36,7 @@ export default async function LocationsPage() {
       />
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <Panel>
-          <h2 className="mb-3 text-sm font-semibold">Locations and bins</h2>
+          <h2 className="mb-3 font-serif text-2xl">Locations and bins</h2>
           {unassigned ? (
             <p className="mb-3 text-[13px] text-[var(--muted)]">
               {unassigned.skus} products and {unassigned.units} units are not assigned to a location yet.
@@ -49,16 +49,19 @@ export default async function LocationsPage() {
               {locations.map((location) => {
                 const counts = stock.find((row) => row.location_id === location.id);
                 return (
-                  <li key={location.id} className="rounded-md border border-[var(--line)] px-3 py-3">
+                  <li key={location.id} className="border-b border-[var(--line)] py-4 last:border-0">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-medium">{location.name}</p>
-                        <p className="text-[var(--muted)]">
+                        <p className="font-serif text-2xl">{location.name}</p>
+                        <p className="mt-1 text-[var(--muted)]">
                           {label(location.kind)} · {location.address ?? "No address"}
                         </p>
                       </div>
-                      <p className="tabular text-[var(--muted)]">
-                        {counts ? `${counts.skus} SKUs · ${counts.units} units` : "No stock assigned"}
+                      <p className="font-serif text-2xl tabular">
+                        {counts ? counts.units : "0"}
+                        <span className="mt-1 block text-right text-sm font-sans text-[var(--muted)]">
+                          {counts ? `${counts.skus} SKUs` : "No stock"}
+                        </span>
                       </p>
                     </div>
                     <p className="mt-2 text-[var(--muted)]">
@@ -75,7 +78,7 @@ export default async function LocationsPage() {
         </Panel>
         <div className="grid gap-4">
           <Panel>
-            <h2 className="mb-3 text-sm font-semibold">Move stock</h2>
+            <h2 className="mb-3 font-serif text-2xl">Move stock</h2>
             <ActionForm action={transferStockAction} submitLabel="Move stock">
               <Field label="Product">
                 <select className={inputClass} name="product_id">
@@ -98,7 +101,7 @@ export default async function LocationsPage() {
             </ActionForm>
           </Panel>
           <Panel>
-            <h2 className="mb-3 text-sm font-semibold">Add location</h2>
+            <h2 className="mb-3 font-serif text-2xl">Add location</h2>
             <ActionForm action={createLocationAction} submitLabel="Add location">
               <Field label="Name">
                 <input className={inputClass} name="name" required />

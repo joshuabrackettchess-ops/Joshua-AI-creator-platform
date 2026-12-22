@@ -884,13 +884,14 @@ a {
 }
 
 .product-swatch {
-  height: 148px;
+  height: 168px;
   display: grid;
   place-items: end start;
-  padding: 14px;
+  padding: 16px;
   color: #fbf7f1;
-  font-family: var(--font-fraunces), Fraunces, serif;
-  font-size: 28px;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .product-tile-body {
@@ -925,6 +926,125 @@ a {
   .recent-sale {
     display: grid;
     gap: 4px;
+  }
+
+  .pos-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pos-ticket {
+    position: static;
+  }
+
+  .ledger-row {
+    grid-template-columns: auto 1fr;
+  }
+
+  .ledger-side {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+.stat-figure {
+  padding: 4px 0 8px;
+}
+
+.ledger-toolbar {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ledger-select {
+  margin-bottom: 8px;
+}
+
+.ledger-list {
+  display: grid;
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ledger-title {
+  display: block;
+  font-family: var(--font-fraunces), Fraunces, serif;
+  font-size: 24px;
+  line-height: 1.1;
+  text-decoration: none;
+}
+
+.ledger-meta {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ledger-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.ledger-figure {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+}
+
+.person-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-family: var(--font-fraunces), Fraunces, serif;
+  flex: none;
+}
+
+.pos-layout {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+  grid-template-columns: 1.15fr 0.85fr;
+}
+
+.rooms-panel .nav-section-label {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.rooms-panel .nav-link {
+  min-height: 40px;
+  font-size: 16px;
+  font-family: var(--font-fraunces), Fraunces, serif;
+}
+
+@media (max-width: 1024px) {
+  .pos-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ledger-row {
+    grid-template-columns: auto 1fr;
+  }
+
+  .ledger-side {
+    grid-column: 2;
+    justify-content: flex-start;
   }
 }
 

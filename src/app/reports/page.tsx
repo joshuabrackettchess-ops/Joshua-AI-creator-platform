@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Banner, EmptyState, PageHeader, Panel, StatCard } from "@/components/ui";
+import { Banner, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { money, when } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { getReports } from "@/lib/store";
@@ -23,32 +23,43 @@ export default async function ReportsPage() {
           </a>
         }
       />
-      <div className="grid gap-4 md:grid-cols-4">
-        <StatCard label="Sales" value={String(reports.salesCount)} hint="Completed and delivered" />
-        <StatCard label="Sales total" value={money(reports.salesTotal)} hint="Gross sales" />
-        <StatCard label="Collected" value={money(reports.paidTotal)} hint="Paid invoices" />
-        <StatCard label="Outstanding" value={money(reports.unpaidTotal)} hint="Unpaid invoices" />
-      </div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <section className="home-hero">
+        <div>
+          <p className="home-kicker">Sales total</p>
+          <p className="home-figure">{money(reports.salesTotal)}</p>
+          <p className="mt-3 text-sm text-[var(--muted)]">{reports.salesCount} completed and delivered sales</p>
+        </div>
+        <div className="grid gap-4">
+          <div>
+            <p className="text-sm text-[var(--muted)]">Collected</p>
+            <p className="mt-1 font-serif text-3xl">{money(reports.paidTotal)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-[var(--muted)]">Outstanding</p>
+            <p className="mt-1 font-serif text-3xl">{money(reports.unpaidTotal)}</p>
+          </div>
+        </div>
+      </section>
+      <div className="mt-8 grid gap-5 lg:grid-cols-2">
         <Panel>
-          <h2 className="mb-3 font-medium">Top products</h2>
+          <h2 className="mb-3 font-serif text-2xl">Top products</h2>
           {reports.topProducts.length === 0 ? (
             <EmptyState
               title="No sales yet"
               body="Product totals appear after the first sale."
             />
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ul className="divide-y divide-[var(--line)]">
               {reports.topProducts.map((product) => (
                 <li
                   key={`${product.sku}-${product.name}`}
-                  className="flex justify-between gap-3"
+                  className="flex items-baseline justify-between gap-3 py-3"
                 >
                   <span>
-                    {product.name}{" "}
-                    <span className="text-[var(--muted)]">{product.sku}</span>
+                    <span className="font-serif text-xl">{product.name}</span>
+                    <span className="mt-1 block text-sm text-[var(--muted)]">{product.sku}</span>
                   </span>
-                  <span>
+                  <span className="text-sm">
                     {product.quantity} sold · {money(product.revenue)}
                   </span>
                 </li>
@@ -57,7 +68,7 @@ export default async function ReportsPage() {
           )}
         </Panel>
         <Panel>
-          <h2 className="mb-3 font-medium">Overdue invoices</h2>
+          <h2 className="mb-3 font-serif text-2xl">Overdue invoices</h2>
           {reports.overdue.length === 0 ? (
             <EmptyState
               title="Nothing overdue"

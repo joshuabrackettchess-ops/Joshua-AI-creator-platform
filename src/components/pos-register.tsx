@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { ActionForm } from "./action-form";
 import { Field, inputClass } from "./ui";
 import { checkoutAction } from "@/lib/platform-actions";
+import { catalogLabel, catalogSwatch } from "@/lib/catalog";
 import { money } from "@/lib/format";
 
 type Product = {
@@ -15,17 +16,6 @@ type Product = {
   unit_price: string | number;
   category?: string | null;
 };
-
-function swatch(category?: string | null) {
-  const key = (category ?? "").toLowerCase();
-  if (key.includes("table")) return "swatch-tables";
-  if (key.includes("seat")) return "swatch-seating";
-  if (key.includes("stor")) return "swatch-storage";
-  if (key.includes("light")) return "swatch-lighting";
-  if (key.includes("bed")) return "swatch-bedroom";
-  if (key.includes("textile") || key.includes("rug")) return "swatch-textiles";
-  return "swatch-default";
-}
 
 type Customer = { id: number; name: string };
 
@@ -99,8 +89,8 @@ export function PosRegister({
   }
 
   return (
-    <div className="grid items-start gap-4 xl:grid-cols-[1.15fr_0.85fr]">
-      <section className="card p-4">
+    <div className="pos-layout">
+      <section className="card p-4 pos-catalog">
         <Field label="Scan or search">
           <input
             className={inputClass}
@@ -124,8 +114,8 @@ export function PosRegister({
               onClick={() => addProduct(product)}
               disabled={product.stock_qty <= 0}
             >
-              <span className={`product-swatch ${swatch(product.category)}`}>
-                <span>{product.name.slice(0, 1)}</span>
+              <span className={`product-swatch ${catalogSwatch(product.category)}`}>
+                <span>{catalogLabel(product.category)}</span>
               </span>
               <span className="product-tile-body block">
                 <span className="block font-serif text-xl leading-tight">{product.name}</span>
@@ -140,8 +130,8 @@ export function PosRegister({
           ))}
         </div>
       </section>
-      <section className="card p-4">
-        <h2 className="text-sm font-semibold">Ticket</h2>
+      <section className="card p-4 pos-ticket">
+        <h2 className="font-serif text-3xl">Ticket</h2>
         {detailed.length === 0 ? (
           <p className="mt-4 text-sm text-[var(--muted)]">Tap a product or scan a barcode to start the sale.</p>
         ) : (
@@ -226,7 +216,7 @@ export function PosRegister({
               </span>
               <span className="tabular">{money(tax)}</span>
             </div>
-            <div className="flex justify-between text-lg font-semibold">
+            <div className="flex justify-between font-serif text-3xl">
               <span>Total</span>
               <span className="tabular">{money(total)}</span>
             </div>

@@ -15,10 +15,10 @@ export function PageHeader({
     <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div>
         {eyebrow ? (
-          <p className="mb-1 text-[11px] font-medium text-[var(--muted)]">{eyebrow}</p>
+          <p className="mb-2 text-[12px] uppercase tracking-[0.14em] text-[var(--muted)]">{eyebrow}</p>
         ) : null}
-        <h1 className="font-serif text-[34px] leading-none tracking-tight">{title}</h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-6 text-[var(--muted)]">{description}</p>
+        <h1 className="font-serif text-[42px] leading-none tracking-tight">{title}</h1>
+        <p className="mt-3 max-w-2xl text-[15px] leading-6 text-[var(--muted)]">{description}</p>
       </div>
       {action}
     </div>
@@ -171,7 +171,7 @@ export function StatCard({
   const good = deltaTone === "up-bad" ? falling : rising;
   const bad = deltaTone === "up-bad" ? rising : falling;
   return (
-    <article className="card p-4">
+    <article className="stat-figure">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[13px] text-[var(--muted)]">{label}</p>
         {icon ? (
@@ -180,7 +180,7 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <p className="mt-3 text-[28px] font-semibold tracking-tight tabular">{value}</p>
+      <p className="mt-2 font-serif text-[34px] leading-none tracking-tight tabular">{value}</p>
       <div className="mt-2 flex items-center gap-2 text-xs">
         {delta == null ? (
           <span className="text-[var(--muted)]">{hint ?? "Current period"}</span>

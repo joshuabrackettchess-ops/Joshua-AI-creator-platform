@@ -73,15 +73,8 @@ export function DataTable({
   const current = Math.min(page, pageCount);
   const visible = filtered.slice((current - 1) * pageSize, current * pageSize);
   const allVisibleSelected = visible.length > 0 && visible.every((row) => selected.includes(row.id));
-
-  function toggleSort(key: string) {
-    if (sortKey === key) {
-      setSortDir((value) => (value === "asc" ? "desc" : "asc"));
-    } else {
-      setSortKey(key);
-      setSortDir("asc");
-    }
-  }
+  const titleColumn = columns[0];
+  const figureColumn = [...columns].reverse().find((column) => column.align === "right");
 
   function exportRows(onlySelected: boolean) {
     const source = onlySelected ? filtered.filter((row) => selected.includes(row.id)) : filtered;
@@ -104,9 +97,9 @@ export function DataTable({
 
   return (
     <div>
-      <div className="mb-4 flex min-w-0 flex-wrap items-end gap-2">
+      <div className="ledger-toolbar">
         <label className="min-w-[220px] flex-1 text-sm">
-          <span className="mb-1.5 block font-medium">Search</span>
+          <span className="mb-1.5 block text-[var(--muted)]">Find</span>
           <input
             className="field-control"
             value={query}
@@ -114,12 +107,12 @@ export function DataTable({
               setQuery(event.target.value);
               setPage(1);
             }}
-            placeholder="Search this table"
+            placeholder="Name, number, or status"
           />
         </label>
         {filters ? (
           <label className="text-sm">
-            <span className="mb-1.5 block font-medium">Filter</span>
+            <span className="mb-1.5 block text-[var(--muted)]">Show</span>
             <select
               className="field-control"
               value={status}
@@ -137,8 +130,32 @@ export function DataTable({
             </select>
           </label>
         ) : null}
+        <label className="text-sm">
+          <span className="mb-1.5 block text-[var(--muted)]">Sort</span>
+          <select
+            className="field-control"
+            value={sortKey}
+            onChange={(event) => {
+              setSortKey(event.target.value);
+              setPage(1);
+            }}
+          >
+            {columns.map((column) => (
+              <option key={column.key} value={column.key}>
+                {column.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          className="btn btn-secondary"
+          type="button"
+          onClick={() => setSortDir((value) => (value === "asc" ? "desc" : "asc"))}
+        >
+          {sortDir === "asc" ? "Ascending" : "Descending"}
+        </button>
         <button className="btn btn-secondary" type="button" onClick={() => exportRows(false)}>
-          Export CSV
+          Export
         </button>
         <button
           className="btn btn-secondary"
@@ -150,80 +167,73 @@ export function DataTable({
         </button>
       </div>
       {filtered.length === 0 ? (
-        <div className="rounded-[10px] border border-dashed border-[var(--line)] bg-[var(--panel-2)] px-4 py-10 text-center">
-          <p className="font-medium">{emptyTitle}</p>
+        <div className="rounded-[18px] border border-dashed border-[var(--line)] bg-[var(--panel-2)] px-4 py-10 text-center">
+          <p className="font-serif text-2xl">{emptyTitle}</p>
           <p className="mt-1 text-sm text-[var(--muted)]">{emptyBody}</p>
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-[10px] border border-[var(--line)]">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th className="w-10">
-                    <input
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      onChange={() => {
-                        if (allVisibleSelected) {
-                          setSelected((currentSelected) =>
-                            currentSelected.filter((id) => !visible.some((row) => row.id === id)),
-                          );
-                        } else {
-                          setSelected((currentSelected) => [
-                            ...new Set([...currentSelected, ...visible.map((row) => row.id)]),
-                          ]);
-                        }
-                      }}
-                      aria-label="Select visible rows"
-                    />
-                  </th>
-                  {columns.map((column) => (
-                    <th key={column.key} style={{ textAlign: column.align ?? "left" }}>
-                      <button type="button" className="font-semibold" onClick={() => toggleSort(column.key)}>
-                        {column.label}
-                        {sortKey === column.key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
-                      </button>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(row.id)}
-                        onChange={() =>
-                          setSelected((currentSelected) =>
-                            currentSelected.includes(row.id)
-                              ? currentSelected.filter((id) => id !== row.id)
-                              : [...currentSelected, row.id],
-                          )
-                        }
-                        aria-label={`Select ${row.id}`}
-                      />
-                    </td>
-                    {columns.map((column, index) => (
-                      <td key={column.key} style={{ textAlign: column.align ?? "left" }}>
-                        {column.key === "status" && row.status ? (
-                          <StatusBadge value={row.status} />
-                        ) : index === 0 && row.href ? (
-                          <Link href={row.href} className="font-medium text-[var(--accent)]">
-                            {row.cells[column.key]}
-                          </Link>
-                        ) : (
-                          row.cells[column.key]
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="ledger-select">
+            <label className="flex items-center gap-2 text-sm text-[var(--muted)]">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={() => {
+                  if (allVisibleSelected) {
+                    setSelected((currentSelected) =>
+                      currentSelected.filter((id) => !visible.some((row) => row.id === id)),
+                    );
+                  } else {
+                    setSelected((currentSelected) => [
+                      ...new Set([...currentSelected, ...visible.map((row) => row.id)]),
+                    ]);
+                  }
+                }}
+              />
+              Select this page
+            </label>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--muted)]">
+          <ul className="ledger-list">
+            {visible.map((row) => {
+              const title = titleColumn ? row.cells[titleColumn.key] : row.id;
+              const meta = columns
+                .filter((column) => column.key !== titleColumn?.key && column.key !== figureColumn?.key && column.key !== "status")
+                .map((column) => row.cells[column.key])
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <li key={row.id} className="ledger-row">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(row.id)}
+                    onChange={() =>
+                      setSelected((currentSelected) =>
+                        currentSelected.includes(row.id)
+                          ? currentSelected.filter((id) => id !== row.id)
+                          : [...currentSelected, row.id],
+                      )
+                    }
+                    aria-label={`Select ${title}`}
+                  />
+                  <div className="min-w-0">
+                    {row.href ? (
+                      <Link href={row.href} className="ledger-title">
+                        {title}
+                      </Link>
+                    ) : (
+                      <p className="ledger-title">{title}</p>
+                    )}
+                    {meta ? <p className="ledger-meta">{meta}</p> : null}
+                  </div>
+                  <div className="ledger-side">
+                    {row.status ? <StatusBadge value={row.status} /> : null}
+                    {figureColumn ? <p className="ledger-figure">{row.cells[figureColumn.key]}</p> : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-[var(--muted)]">
             <p>
               {selected.length} selected · {filtered.length} records
             </p>

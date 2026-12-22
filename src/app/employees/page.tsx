@@ -48,39 +48,42 @@ export default async function EmployeesPage() {
         title="Employees"
         description="See who is on the floor, then add staff or clock someone in."
       />
-      <div className="mb-4 grid gap-4 sm:grid-cols-3">
-        <Panel>
+      <section className="home-ledger">
+        <div>
           <p className="text-sm text-[var(--muted)]">Team</p>
-          <p className="mt-2 text-2xl font-semibold">{employees.length}</p>
-        </Panel>
-        <Panel>
+          <p className="mt-1 font-serif text-3xl">{employees.length}</p>
+        </div>
+        <div>
           <p className="text-sm text-[var(--muted)]">On the clock</p>
-          <p className="mt-2 text-2xl font-semibold">{open.length}</p>
-        </Panel>
-        <Panel>
+          <p className="mt-1 font-serif text-3xl">{open.length}</p>
+        </div>
+        <div>
           <p className="text-sm text-[var(--muted)]">Showroom coverage</p>
           <p className="mt-2 text-sm leading-6">
             {open.length === 0
               ? "No one is clocked in."
               : open.map((row) => `${row.name} since ${when(row.clock_in)}`).join(" · ")}
           </p>
-        </Panel>
-      </div>
-      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+        </div>
+      </section>
+      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
         <Panel>
           {employees.length === 0 ? (
             <EmptyState title="No employees" body="Add the first employee record." />
           ) : (
-            <ul className="space-y-3 text-sm">
+            <ul className="divide-y divide-[var(--line)]">
               {employees.map((employee) => (
-                <li key={employee.id} className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--line)] p-3">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{employee.name}</span>
-                    <span className="capitalize text-[var(--muted)]">{employee.role}</span>
-                    <span className="text-[var(--muted)]">{employee.email ?? "No login"}</span>
-                    <span className="text-[var(--muted)]">{money(employee.hourly_rate)}/hr</span>
+                <li key={employee.id} className="flex items-center justify-between gap-3 py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="person-mark">{employee.name.slice(0, 1)}</span>
+                    <span>
+                      <span className="font-serif text-2xl">{employee.name}</span>
+                      <span className="mt-1 block text-sm capitalize text-[var(--muted)]">
+                        {employee.role} · {employee.email ?? "No login"} · {money(employee.hourly_rate)}/hr
+                      </span>
+                    </span>
                     {openIds.has(employee.id) ? <StatusBadge value="On clock" /> : null}
-                  </span>
+                  </div>
                   <form action={clockAction}>
                     <input type="hidden" name="employee_id" value={employee.id} />
                     <button className="btn btn-secondary" type="submit">
@@ -93,7 +96,7 @@ export default async function EmployeesPage() {
           )}
         </Panel>
         <Panel>
-          <h2 className="mb-3 font-medium">Add employee</h2>
+          <h2 className="mb-3 font-serif text-2xl">Add employee</h2>
           <ActionForm action={createEmployeeAction} submitLabel="Add employee">
             <Field label="Name"><input className={inputClass} name="name" required /></Field>
             <Field label="Role">

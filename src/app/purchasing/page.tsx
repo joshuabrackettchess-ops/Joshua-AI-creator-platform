@@ -51,71 +51,58 @@ export default async function PurchasingPage() {
           </Link>
         }
       />
-      <div className="mb-4 grid gap-3 sm:grid-cols-3">
-        <Panel>
-          <p className="text-[13px] text-[var(--muted)]">Open orders</p>
-          <p className="mt-2 text-2xl font-semibold tabular">{open}</p>
-        </Panel>
-        <Panel>
-          <p className="text-[13px] text-[var(--muted)]">All purchase orders</p>
-          <p className="mt-2 text-2xl font-semibold tabular">{orders.length}</p>
-        </Panel>
-        <Panel>
-          <p className="text-[13px] text-[var(--muted)]">On order</p>
-          <p className="mt-2 text-2xl font-semibold tabular">
+      <section className="home-ledger">
+        <div>
+          <p className="text-sm text-[var(--muted)]">Open orders</p>
+          <p className="mt-1 font-serif text-3xl">{open}</p>
+        </div>
+        <div>
+          <p className="text-sm text-[var(--muted)]">All purchase orders</p>
+          <p className="mt-1 font-serif text-3xl">{orders.length}</p>
+        </div>
+        <div>
+          <p className="text-sm text-[var(--muted)]">On order</p>
+          <p className="mt-1 font-serif text-3xl">
             {money(orders.filter((order) => order.status !== "received").reduce((sum, order) => sum + Number(order.total), 0))}
           </p>
-        </Panel>
-      </div>
-      <div className="grid gap-4 xl:grid-cols-[1.4fr_0.8fr]">
+        </div>
+      </section>
+      <div className="grid gap-5 xl:grid-cols-[1.4fr_0.8fr]">
         <Panel>
-          <h2 className="mb-3 text-sm font-semibold">Orders</h2>
+          <h2 className="mb-3 font-serif text-2xl">Orders</h2>
           {orders.length === 0 ? (
             <EmptyState title="No purchase orders" body="Create a purchase order to restock the floor." />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Order</th>
-                    <th>Supplier</th>
-                    <th>Items</th>
-                    <th>Status</th>
-                    <th>Total</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.map((order) => (
-                    <tr key={order.id}>
-                      <td className="font-medium">PO-{String(order.id).padStart(4, "0")}</td>
-                      <td>{order.supplier_name}</td>
-                      <td>{order.lines ?? "—"}</td>
-                      <td>
-                        <StatusBadge value={order.status} />
-                      </td>
-                      <td className="tabular">{money(order.total)}</td>
-                      <td>
-                        {order.status !== "received" ? (
-                          <form action={receivePurchaseOrderAction}>
-                            <input type="hidden" name="id" value={order.id} />
-                            <button className="btn btn-secondary" type="submit">
-                              Receive
-                            </button>
-                          </form>
-                        ) : (
-                          "Received"
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="divide-y divide-[var(--line)]">
+              {orders.map((order) => (
+                <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <p className="font-serif text-2xl">{order.supplier_name}</p>
+                    <p className="mt-1 text-sm text-[var(--muted)]">
+                      PO-{String(order.id).padStart(4, "0")} · {order.lines ?? "No items"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <StatusBadge value={order.status} />
+                    <p className="tabular">{money(order.total)}</p>
+                    {order.status !== "received" ? (
+                      <form action={receivePurchaseOrderAction}>
+                        <input type="hidden" name="id" value={order.id} />
+                        <button className="btn btn-secondary" type="submit">
+                          Receive
+                        </button>
+                      </form>
+                    ) : (
+                      <span className="text-sm text-[var(--muted)]">Received</span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </Panel>
         <Panel>
-          <h2 className="mb-3 text-sm font-semibold">Create purchase order</h2>
+          <h2 className="mb-3 font-serif text-2xl">Create purchase order</h2>
           {suppliers.length === 0 || products.length === 0 ? (
             <EmptyState title="Need a supplier and a product" body="Add both before creating a purchase order." />
           ) : (

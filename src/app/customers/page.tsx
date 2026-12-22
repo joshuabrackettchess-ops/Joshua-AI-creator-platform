@@ -43,7 +43,7 @@ export default async function CustomersPage() {
           />
         </Panel>
         <Panel>
-          <h2 className="mb-3 font-medium">Add customer</h2>
+          <h2 className="mb-3 font-serif text-2xl">Add customer</h2>
           <ActionForm action={createCustomerAction} submitLabel="Add customer">
             <Field label="Name">
               <input className={inputClass} name="name" required />

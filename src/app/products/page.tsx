@@ -3,20 +3,10 @@ import { ActionForm } from "@/components/action-form";
 import { Banner, Field, PageHeader, Panel, inputClass } from "@/components/ui";
 import { createProductAction } from "@/lib/actions";
 import { sql } from "@/lib/db";
+import { catalogLabel, catalogSwatch } from "@/lib/catalog";
 import { isLowStock, money } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import type { Product } from "@/lib/types";
-
-function swatch(category: string | null) {
-  const key = (category ?? "").toLowerCase();
-  if (key.includes("table")) return "swatch-tables";
-  if (key.includes("seat")) return "swatch-seating";
-  if (key.includes("stor")) return "swatch-storage";
-  if (key.includes("light")) return "swatch-lighting";
-  if (key.includes("bed")) return "swatch-bedroom";
-  if (key.includes("textile") || key.includes("rug")) return "swatch-textiles";
-  return "swatch-default";
-}
 
 export default async function ProductsPage() {
   const { companyId } = await loadCompanyContext();
@@ -50,8 +40,8 @@ export default async function ProductsPage() {
         <div className="product-gallery">
           {products.map((product) => (
             <Link key={product.id} href={`/products/${product.id}`} className="product-tile">
-              <div className={`product-swatch ${swatch(product.category)}`}>
-                <span>{product.name.slice(0, 1)}</span>
+              <div className={`product-swatch ${catalogSwatch(product.category)}`}>
+                <span>{catalogLabel(product.category)}</span>
               </div>
               <div className="product-tile-body">
                 <p className="font-serif text-2xl leading-tight">{product.name}</p>

@@ -64,7 +64,7 @@ export function TrendChart({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="font-serif text-2xl">{title}</h2>
         <p className="text-[13px] text-[var(--muted)]">
           {active != null && coords[active]
             ? `${coords[active].label}: ${display(coords[active].value)}${coords[active].incomplete ? " so far" : ""}`
@@ -75,7 +75,7 @@ export function TrendChart({
         <p className="text-sm text-[var(--muted)]">No sales in this period.</p>
       ) : (
         <div className="relative">
-          <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full" role="img" aria-label={title}>
+          <svg viewBox={`0 0 ${width} ${height}`} className="h-72 w-full" role="img" aria-label={title}>
             {ticks.map((tick) => (
               <g key={tick.y}>
                 <line x1={padX} x2={width - 12} y1={tick.y} y2={tick.y} stroke="var(--line)" />
@@ -144,7 +144,7 @@ export function BarChart({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">{title}</h2>
+        <h2 className="font-serif text-2xl">{title}</h2>
         <p className="text-[13px] text-[var(--muted)]">Units sold</p>
       </div>
       {points.length === 0 ? (
