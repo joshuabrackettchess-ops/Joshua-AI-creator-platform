@@ -1,28 +1,26 @@
-import type { ReactNode } from "react";
-
 export function SearchForm({
-  placeholder,
-  defaultValue,
-  extra,
+  defaultValue = "",
+  autoFocus = false,
 }: {
-  placeholder: string;
   defaultValue?: string;
-  extra?: ReactNode;
+  autoFocus?: boolean;
 }) {
   return (
-    <form className="mb-4 flex flex-wrap items-end gap-2" method="get">
-      <label className="min-w-[220px] flex-1 text-sm">
-        <span className="mb-1 block text-[var(--muted)]">Search</span>
-        <input
-          className="w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm"
-          name="q"
-          defaultValue={defaultValue}
-          placeholder={placeholder}
-        />
+    <form className="search-form" action="/search" role="search">
+      <label className="sr-only" htmlFor="site-search">
+        Search games
       </label>
-      {extra}
-      <button className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm">
-        Apply
+      <input
+        id="site-search"
+        name="q"
+        type="search"
+        placeholder="Search lantern games"
+        defaultValue={defaultValue}
+        autoFocus={autoFocus}
+        autoComplete="off"
+      />
+      <button className="primary-btn" type="submit">
+        Search
       </button>
     </form>
   );

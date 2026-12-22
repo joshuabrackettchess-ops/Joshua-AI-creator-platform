@@ -1,24 +1,29 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { AppShell } from "@/components/app-shell";
+import { Fraunces, Outfit } from "next/font/google";
+import { LibraryProvider } from "@/components/library-provider";
+import { MobileNav } from "@/components/mobile-nav";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Store ops",
-  description: "Inventory, customers, sales, and invoices for stores and companies.",
+  title: {
+    default: "Lantern Arcade",
+    template: "%s · Lantern Arcade",
+  },
+  description:
+    "Play original browser games in a quiet night arcade. No account required.",
 };
-
-export const dynamic = "force-dynamic";
 
 export default function RootLayout({
   children,
@@ -27,8 +32,28 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <AppShell>{children}</AppShell>
+      <head>
+        <meta property="og:title" content="Lantern Arcade" />
+        <meta property="og:image" content="/og.jpg" />
+        <meta property="og:image:type" content="image/jpeg" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
+      </head>
+      <body className={`${outfit.variable} ${fraunces.variable} antialiased`}>
+        <LibraryProvider>
+          <div className="site-shell">
+            <a className="skip-link" href="#content">
+              Skip to games
+            </a>
+            <SiteHeader />
+            <main id="content" className="site-main">
+              {children}
+            </main>
+            <SiteFooter />
+            <MobileNav />
+          </div>
+        </LibraryProvider>
       </body>
     </html>
   );
