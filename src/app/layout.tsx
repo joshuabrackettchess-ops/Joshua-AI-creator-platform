@@ -13,12 +13,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Store ops",
-  description: "Inventory, customers, sales, and invoices for stores and companies.",
-};
-
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Market research",
+  description:
+    "Watchlist research for major cryptocurrencies and stocks, with historical charts and uncertain next-move estimates.",
+};
 
 export default function RootLayout({
   children,

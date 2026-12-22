@@ -1,152 +1,163 @@
 import Link from "next/link";
-import { loadCompanyContext } from "@/lib/page-data";
-import { getDashboard } from "@/lib/store";
-import { money, when } from "@/lib/format";
-import { Banner, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { Sparkline } from "@/components/sparkline";
+import { Banner, Disclaimer, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { changeClass, money, pct } from "@/lib/format";
+import { loadWatchlist } from "@/lib/market-data";
+import { matchesQuery, type AssetKind } from "@/lib/watchlist";
 
-export default async function DashboardPage() {
-  try {
-    const { company, companyId } = await loadCompanyContext();
-    if (!companyId || !company) {
-      return (
-        <>
-          <PageHeader
-            title="Dashboard"
-            description="Create a company to start tracking inventory, customers, sales, and invoices."
-          />
-          <EmptyState
-            title="No company yet"
-            body="Add your first store or company, then come back here."
-          />
-          <p className="mt-4">
-            <Link className="text-[var(--accent)] underline" href="/companies">
-              Create a company
-            </Link>
-          </p>
-        </>
-      );
-    }
+export const revalidate = 180;
 
-    const stats = await getDashboard(companyId);
-    return (
-      <>
-        <PageHeader
-          title={company.name}
-          description="A snapshot of stock, customers, recent sales, and unpaid invoices."
-          action={
-            <Link
-              href="/sales/new"
-              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--accent-ink)]"
-            >
-              Record a sale
-            </Link>
-          }
-        />
-        <div className="grid gap-4 md:grid-cols-4">
-          <Stat label="Products" value={String(stats.productCount)} href="/products" />
-          <Stat label="Customers" value={String(stats.customerCount)} href="/customers" />
-          <Stat
-            label="Sales today"
-            value={`${stats.salesToday} · ${money(stats.salesTodayTotal)}`}
-            href="/sales"
-          />
-          <Stat
-            label="Unpaid invoices"
-            value={`${stats.unpaidInvoiceCount} · ${money(stats.unpaidTotal)}`}
-            href="/invoices?status=unpaid"
-          />
-        </div>
-        {stats.overdueInvoiceCount > 0 ? (
-          <p className="mt-4 text-sm text-[var(--warn)]">
-            {stats.overdueInvoiceCount} unpaid invoice
-            {stats.overdueInvoiceCount === 1 ? "" : "s"} past due.{" "}
-            <Link href="/invoices?status=overdue" className="underline">
-              Review overdue invoices
-            </Link>
-          </p>
-        ) : null}
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <Panel>
-            <h2 className="mb-3 font-medium">Low stock</h2>
-            {stats.lowStock.length === 0 ? (
-              <EmptyState
-                title="Stock looks healthy"
-                body="No products are at or below their low-stock threshold."
-              />
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {stats.lowStock.map((product) => (
-                  <li
-                    key={product.id}
-                    className="flex items-center justify-between rounded-lg bg-[var(--warn-bg)] px-3 py-2 text-[var(--warn)]"
-                  >
-                    <span>
-                      {product.name}{" "}
-                      <span className="text-xs">({product.sku})</span>
-                    </span>
-                    <span className="flex items-center gap-3">
-                      <span>
-                        {product.stock_qty} left · alert at {product.low_stock_threshold}
-                      </span>
-                      <Link href="/products?stock=low" className="underline">
-                        Restock
-                      </Link>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <Panel>
-            <h2 className="mb-3 font-medium">Recent sales</h2>
-            {stats.recentOrders.length === 0 ? (
-              <EmptyState
-                title="No sales yet"
-                body="Record a sale to decrement inventory and create an invoice."
-              />
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {stats.recentOrders.map((order) => (
-                  <li key={order.id} className="flex justify-between gap-3">
-                    <Link href={`/sales/${order.id}`} className="underline">
-                      Sale #{order.id}
-                    </Link>
-                    <span className="text-[var(--muted)]">
-                      {order.customer_name ?? "Walk-in"} · {money(order.total)} ·{" "}
-                      {when(order.created_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
-      </>
-    );
-  } catch (error) {
-    return (
-      <Banner tone="error">
-        {error instanceof Error ? error.message : "Could not load the dashboard."}
-      </Banner>
-    );
-  }
-}
+const GROUPS: Array<{ kind: AssetKind | "equity"; title: string; body: string }> =
+  [
+    {
+      kind: "crypto",
+      title: "Major cryptocurrencies",
+      body: "Large-cap coins on the fixed watchlist.",
+    },
+    {
+      kind: "equity",
+      title: "US stocks and index proxy",
+      body: "A handful of large US names plus SPY as a broad-market proxy.",
+    },
+  ];
 
-function Stat({
-  label,
-  value,
-  href,
+export default async function WatchlistPage({
+  searchParams,
 }: {
-  label: string;
-  value: string;
-  href: string;
+  searchParams: Promise<{ q?: string }>;
 }) {
+  const { q = "" } = await searchParams;
+  const rows = await loadWatchlist();
+  const filtered = rows.filter((row) => matchesQuery(row.asset, q));
+  const loaded = rows.filter((row) => row.quote);
+  const failed = rows.filter((row) => row.error);
+
   return (
-    <Link href={href}>
-      <Panel>
-        <p className="text-sm text-[var(--muted)]">{label}</p>
-        <p className="mt-2 text-xl font-semibold">{value}</p>
-      </Panel>
-    </Link>
+    <>
+      <PageHeader
+        title="Watchlist"
+        description="Prices, recent charts, and a research view for a fixed set of major cryptocurrencies and stocks. Open an asset to see history and next-move probability estimates."
+      />
+      <Disclaimer />
+      <form className="mb-5 flex flex-wrap gap-2" action="/" method="get">
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder="Filter by name or symbol"
+          className="min-w-64 flex-1 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]"
+        />
+        <button className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--accent-ink)]">
+          Filter
+        </button>
+      </form>
+
+      {loaded.length === 0 ? (
+        <Panel>
+          <EmptyState
+            title="Market data unavailable"
+            body="Public chart endpoints did not return prices. Try again in a few minutes. No API key is required for the default sources."
+          />
+        </Panel>
+      ) : filtered.length === 0 ? (
+        <Panel>
+          <EmptyState
+            title="No watchlist assets match"
+            body={`Nothing on this fixed watchlist matches “${q}”. Try BTC, ETH, AAPL, or SPY.`}
+          />
+        </Panel>
+      ) : (
+        <div className="space-y-6">
+          {failed.length > 0 ? (
+            <Banner tone="info">
+              {failed.length} asset{failed.length === 1 ? "" : "s"} could not be
+              loaded: {failed.map((row) => row.asset.symbol).join(", ")}.
+            </Banner>
+          ) : null}
+          {GROUPS.map((group) => {
+            const groupRows = filtered.filter((row) =>
+              group.kind === "crypto"
+                ? row.asset.kind === "crypto"
+                : row.asset.kind !== "crypto",
+            );
+            if (groupRows.length === 0) return null;
+            return (
+              <Panel key={group.kind}>
+                <div className="mb-4">
+                  <h2 className="font-medium">{group.title}</h2>
+                  <p className="text-sm text-[var(--muted)]">{group.body}</p>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] text-left text-sm">
+                    <thead className="text-[var(--muted)]">
+                      <tr className="border-b border-[var(--line)]">
+                        <th className="py-2 font-medium">Asset</th>
+                        <th className="py-2 font-medium">Last</th>
+                        <th className="py-2 font-medium">1-day</th>
+                        <th className="py-2 font-medium">30-day</th>
+                        <th className="py-2 font-medium">Research</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {groupRows.map((row) => (
+                        <tr
+                          key={row.asset.id}
+                          className="border-b border-[var(--line)]/70"
+                        >
+                          <td className="py-3">
+                            <Link
+                              href={`/assets/${row.asset.id}`}
+                              className="font-medium hover:text-[var(--accent)]"
+                            >
+                              {row.asset.symbol}
+                            </Link>
+                            <p className="text-xs text-[var(--muted)]">
+                              {row.asset.name}
+                            </p>
+                          </td>
+                          <td className="py-3">
+                            {row.quote ? money(row.quote.price) : "—"}
+                          </td>
+                          <td
+                            className={`py-3 ${changeClass(row.quote?.changePct)}`}
+                          >
+                            {pct(row.quote?.changePct)}
+                          </td>
+                          <td className="py-3">
+                            <Sparkline
+                              values={row.sparkline}
+                              positive={
+                                row.sparkline.length > 1
+                                  ? row.sparkline[row.sparkline.length - 1] >=
+                                    row.sparkline[0]
+                                  : null
+                              }
+                            />
+                          </td>
+                          <td className="py-3">
+                            {row.quote ? (
+                              <Link
+                                href={`/assets/${row.asset.id}`}
+                                className="text-[var(--accent)] underline"
+                              >
+                                Open
+                              </Link>
+                            ) : (
+                              <span className="text-[var(--muted)]">
+                                Unavailable
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Panel>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
 }

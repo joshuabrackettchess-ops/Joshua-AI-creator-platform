@@ -1,15 +1,18 @@
 import Link from "next/link";
+import { EmptyState, Panel } from "@/components/ui";
 
 export default function NotFound() {
   return (
-    <div>
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <p className="mt-2 text-sm text-[var(--muted)]">
-        That record is missing or belongs to another company.
+    <Panel>
+      <EmptyState
+        title="Asset or page not found"
+        body="This app only serves a fixed watchlist of major cryptocurrencies, large US stocks, and SPY."
+      />
+      <p className="mt-4 text-center text-sm">
+        <Link href="/" className="text-[var(--accent)] underline">
+          Back to watchlist
+        </Link>
       </p>
-      <Link href="/" className="mt-4 inline-block text-[var(--accent)] underline">
-        Back to dashboard
-      </Link>
-    </div>
+    </Panel>
   );
 }

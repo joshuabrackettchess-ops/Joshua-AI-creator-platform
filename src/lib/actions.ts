@@ -1,297 +1,185 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { COMPANY_COOKIE, readCompanyCookie } from "./company-cookie";
-import {
-  createCompany,
-  createCustomer,
-  createProduct,
-  createSale,
-  deleteCustomer,
-  deleteProduct,
-  getCompany,
-  listCompanies,
-  restockProduct,
-  setInvoiceStatus,
-  updateCompany,
-  updateCustomer,
-  updateProduct,
-} from "./store";
+import { getCrypto } from "@/lib/crypto-catalog";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
-export type ActionState = { error?: string; ok?: string } | null;
+export type ActionState = {
+  error?: string;
+  message?: string;
+};
 
-function text(form: FormData, key: string): string {
-  return String(form.get(key) ?? "").trim();
+function readString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value.trim() : "";
 }
 
-function optional(form: FormData, key: string): string | null {
-  const value = text(form, key);
-  return value === "" ? null : value;
-}
-
-function refresh() {
-  revalidatePath("/", "layout");
-}
-
-export async function requireCompanyId(): Promise<number> {
-  const companies = await listCompanies();
-  const cookieId = await readCompanyCookie();
-  if (cookieId && companies.some((company) => company.id === cookieId)) {
-    return cookieId;
-  }
-  if (companies[0]) return companies[0].id;
-  throw new Error("Create a company to get started.");
-}
-
-export async function selectCompany(formData: FormData) {
-  const id = Number(text(formData, "company_id"));
-  const company = await getCompany(id);
-  if (!company) return;
-  const store = await cookies();
-  store.set(COMPANY_COOKIE, String(company.id), { path: "/" });
-  refresh();
-}
-
-export async function createCompanyAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const name = text(formData, "name");
-    if (!name) return { error: "Company name is required." };
-    const company = await createCompany(name);
-    const store = await cookies();
-    store.set(COMPANY_COOKIE, String(company.id), { path: "/" });
-    refresh();
-    return { ok: "Company created." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not create company." };
-  }
-}
-
-export async function updateCompanyAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const id = Number(text(formData, "id"));
-    const name = text(formData, "name");
-    if (!name) return { error: "Company name is required." };
-    await updateCompany(id, name);
-    refresh();
-    return { ok: "Company updated." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not update company." };
-  }
-}
-
-export async function createProductAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const name = text(formData, "name");
-    const sku = text(formData, "sku");
-    const unitPrice = Number(text(formData, "unit_price"));
-    const stockQty = Number(text(formData, "stock_qty"));
-    const lowStockThreshold = Number(text(formData, "low_stock_threshold"));
-    if (!name || !sku) return { error: "Name and SKU are required." };
-    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-      return { error: "Enter a valid price." };
-    }
-    if (!Number.isInteger(stockQty) || stockQty < 0) {
-      return { error: "Stock must be a whole number of zero or more." };
-    }
-    if (!Number.isInteger(lowStockThreshold) || lowStockThreshold < 0) {
-      return { error: "Low-stock threshold must be a whole number of zero or more." };
-    }
-    await createProduct({
-      companyId,
-      name,
-      sku,
-      unitPrice,
-      stockQty,
-      lowStockThreshold,
-    });
-    refresh();
-    return { ok: "Product added." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not add product." };
-  }
-}
-
-export async function updateProductAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const id = Number(text(formData, "id"));
-    const name = text(formData, "name");
-    const sku = text(formData, "sku");
-    const unitPrice = Number(text(formData, "unit_price"));
-    const stockQty = Number(text(formData, "stock_qty"));
-    const lowStockThreshold = Number(text(formData, "low_stock_threshold"));
-    if (!name || !sku) return { error: "Name and SKU are required." };
-    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-      return { error: "Enter a valid price." };
-    }
-    if (!Number.isInteger(stockQty) || stockQty < 0) {
-      return { error: "Stock must be a whole number of zero or more." };
-    }
-    if (!Number.isInteger(lowStockThreshold) || lowStockThreshold < 0) {
-      return { error: "Low-stock threshold must be a whole number of zero or more." };
-    }
-    await updateProduct({
-      id,
-      companyId,
-      name,
-      sku,
-      unitPrice,
-      stockQty,
-      lowStockThreshold,
-    });
-    refresh();
-    return { ok: "Product updated." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not update product." };
-  }
-}
-
-export async function createCustomerAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const name = text(formData, "name");
-    if (!name) return { error: "Customer name is required." };
-    await createCustomer({
-      companyId,
-      name,
-      email: optional(formData, "email"),
-      phone: optional(formData, "phone"),
-      notes: optional(formData, "notes"),
-    });
-    refresh();
-    return { ok: "Customer added." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not add customer." };
-  }
-}
-
-export async function updateCustomerAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const id = Number(text(formData, "id"));
-    const name = text(formData, "name");
-    if (!name) return { error: "Customer name is required." };
-    await updateCustomer({
-      id,
-      companyId,
-      name,
-      email: optional(formData, "email"),
-      phone: optional(formData, "phone"),
-      notes: optional(formData, "notes"),
-    });
-    refresh();
-    return { ok: "Customer updated." };
-  } catch (error) {
+function requireConfig(): ActionState | null {
+  if (!isSupabaseConfigured()) {
     return {
-      error: error instanceof Error ? error.message : "Could not update customer.",
+      error:
+        "Supabase is not configured. Add the project URL and publishable key, then apply the schema.",
     };
   }
+  return null;
 }
 
-export async function createSaleAction(
+export async function signUp(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const customerRaw = text(formData, "customer_id");
-    const customerId = customerRaw ? Number(customerRaw) : null;
-    const productIds = formData.getAll("product_id").map((value) => Number(value));
-    const quantities = formData.getAll("quantity").map((value) => Number(value));
-    const items = productIds
-      .map((productId, index) => ({
-        productId,
-        quantity: quantities[index] ?? 0,
-      }))
-      .filter((item) => item.productId && item.quantity > 0);
-    if (items.length === 0) {
-      return { error: "Add at least one product with a quantity." };
-    }
-    const orderId = await createSale({ companyId, customerId, items });
-    refresh();
-    redirect(`/sales/${orderId}`);
-  } catch (error) {
-    if (error && typeof error === "object" && "digest" in error) throw error;
-    return { error: error instanceof Error ? error.message : "Could not record sale." };
+  const configError = requireConfig();
+  if (configError) return configError;
+
+  const email = readString(formData, "email");
+  const password = readString(formData, "password");
+  const displayName = readString(formData, "display_name");
+
+  if (!email || !password) {
+    return { error: "Email and password are required." };
   }
-}
-
-export async function setInvoiceStatusAction(formData: FormData) {
-  const companyId = await requireCompanyId();
-  const id = Number(text(formData, "id"));
-  const status = text(formData, "status") === "paid" ? "paid" : "unpaid";
-  await setInvoiceStatus({ id, companyId, status });
-  refresh();
-}
-
-export async function restockProductAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const id = Number(text(formData, "id"));
-    const quantity = Number(text(formData, "quantity"));
-    await restockProduct({ id, companyId, quantity });
-    refresh();
-    return { ok: "Stock updated." };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not restock." };
+  if (password.length < 8) {
+    return { error: "Use a password with at least 8 characters." };
   }
-}
 
-export async function deleteProductAction(
-  _prev: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const id = Number(text(formData, "id"));
-    await deleteProduct({ id, companyId });
-    refresh();
-    return { ok: "Product deleted." };
-  } catch (error) {
+  const supabase = await createClient();
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000";
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { display_name: displayName },
+      emailRedirectTo: `${origin}/auth/callback`,
+    },
+  });
+
+  if (error) return { error: error.message };
+  if (!data.session) {
     return {
-      error: error instanceof Error ? error.message : "Could not delete product.",
+      message:
+        "Account created. If email confirmation is enabled, check your inbox before signing in.",
     };
   }
+
+  redirect("/profile");
 }
 
-export async function deleteCustomerAction(
+export async function signIn(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  try {
-    const companyId = await requireCompanyId();
-    const id = Number(text(formData, "id"));
-    await deleteCustomer({ id, companyId });
-    refresh();
-    redirect("/customers");
-  } catch (error) {
-    if (error && typeof error === "object" && "digest" in error) throw error;
-    return {
-      error: error instanceof Error ? error.message : "Could not delete customer.",
-    };
+  const configError = requireConfig();
+  if (configError) return configError;
+
+  const email = readString(formData, "email");
+  const password = readString(formData, "password");
+  if (!email || !password) {
+    return { error: "Email and password are required." };
   }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return { error: error.message };
+  redirect("/portfolio");
+}
+
+export async function signOut() {
+  if (isSupabaseConfigured()) {
+    const supabase = await createClient();
+    await supabase.auth.signOut();
+  }
+  redirect("/");
+}
+
+export async function updateProfile(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const configError = requireConfig();
+  if (configError) return configError;
+
+  const displayName = readString(formData, "display_name");
+  const bio = readString(formData, "bio");
+  if (displayName.length > 80) {
+    return { error: "Display name must be 80 characters or fewer." };
+  }
+  if (bio.length > 500) {
+    return { error: "Bio must be 500 characters or fewer." };
+  }
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return { error: "Sign in to edit your profile." };
+
+  const { error } = await supabase.from("profiles").upsert({
+    id: userId,
+    display_name: displayName,
+    bio,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/profile");
+  return { message: "Profile saved." };
+}
+
+export async function addHolding(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const configError = requireConfig();
+  if (configError) return configError;
+
+  const assetId = readString(formData, "asset_id");
+  const quantityRaw = readString(formData, "quantity");
+  const asset = getCrypto(assetId);
+  const quantity = Number(quantityRaw);
+
+  if (!asset) return { error: "Choose a cryptocurrency from the list." };
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    return { error: "Enter a quantity greater than zero." };
+  }
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) return { error: "Sign in to edit your portfolio." };
+
+  const { error } = await supabase.from("portfolio_holdings").upsert(
+    {
+      user_id: userId,
+      asset_id: asset.id,
+      symbol: asset.symbol,
+      name: asset.name,
+      quantity,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,asset_id" },
+  );
+  if (error) return { error: error.message };
+
+  revalidatePath("/portfolio");
+  return { message: `${asset.symbol} saved to your portfolio.` };
+}
+
+export async function removeHolding(formData: FormData) {
+  if (!isSupabaseConfigured()) return;
+  const holdingId = readString(formData, "holding_id");
+  if (!holdingId) return;
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect("/signin");
+
+  await supabase
+    .from("portfolio_holdings")
+    .delete()
+    .eq("id", holdingId)
+    .eq("user_id", userId);
+
+  revalidatePath("/portfolio");
 }

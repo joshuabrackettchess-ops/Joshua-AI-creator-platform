@@ -1,16 +1,18 @@
-# Store ops
+# Market research
 
-Store and company operations app: companies, inventory, customers, sales, invoices, and reports.
+Watchlist research dashboard for a fixed set of major cryptocurrencies and stocks, plus optional accounts, profiles, and personal crypto portfolios. Probability figures are historical frequency estimates with uncertainty. They are not guaranteed predictions and not financial advice.
+
+This repository previously contained a store operations app. That product is no longer served.
 
 ## What you can do
 
-- Create and rename companies or stores, then switch the active company
-- Add, update, restock, search, and delete unused products, including low-stock alerts
-- Keep customer records, open a customer history, and search by name or contact
-- Record a sale that decrements inventory and creates an unpaid invoice due in 14 days
-- Open, print, search, and mark invoices paid or unpaid, including overdue invoices
-- See sales today, low stock, unpaid invoices, and recent sales on the dashboard
-- Review sales totals, collections, top products, and overdue invoices on Reports
+- Scan a watchlist of BTC, ETH, SOL, and other large-cap cryptocurrencies, plus large US stocks and SPY
+- Open an asset to see a price chart, recent daily history, and a snapshot of trend, momentum, and volatility
+- Review up / flat / down frequency estimates for a stated horizon, with the method, sample, and uncertainty interval
+- Create an account, sign in, sign out, and edit a personal profile
+- Add, review, and remove cryptocurrencies in a portfolio that belongs only to the signed-in user
+
+The watchlist does not cover every asset that has ever traded.
 
 ## Run locally
 
@@ -19,46 +21,67 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). With no environment variables, the app stores data in `.pglite/` and seeds a demo company, **Northwind Market**.
+Open [http://localhost:3000](http://localhost:3000). Watchlist research works with no API keys. Accounts, profiles, and portfolios need Supabase credentials.
 
-## Persistence modes
+## Data sources
 
-The app picks a backend in this order:
+The app fetches public market data on the server:
 
-1. `DATABASE_URL` — Postgres, including a Supabase connection string. Schema in `migrations/` is applied on first query.
-2. `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — Supabase Data API from the server. Apply `supabase/migrations/20261220231000_store_ops.sql` first.
-3. Otherwise — local PGlite with demo seed data.
+1. **Yahoo Finance** daily chart endpoint for crypto, stocks, and SPY
+2. **CoinGecko** public market-chart API as a crypto fallback if Yahoo fails
 
-Never put `SUPABASE_SERVICE_ROLE_KEY` in a `NEXT_PUBLIC_` variable.
+If a source fails, the UI shows an unavailable or empty state. It does not invent prices.
+
+These are unofficial or rate-limited public endpoints. They can lag, change, or block traffic. Optional:
+
+```bash
+MARKET_DATA_USER_AGENT="Mozilla/5.0 (compatible; MarketResearch/1.0)"
+```
+
+## How probabilities are calculated
+
+For each asset the app uses that asset's own daily history:
+
+1. Measure 20-day return, 20-day realized volatility, and price versus the 50-day average
+2. Find earlier days with a similar setup
+3. Look at the subsequent move: 7 daily closes for crypto, 5 trading sessions for stocks and SPY
+4. Label the move up, down, or flat using a volatility-scaled threshold
+5. Report class frequencies, a 95% Wilson interval, the matching rule, and the sample size
+
+Intervals use a reduced effective sample because neighboring windows overlap. Past patterns do not guarantee future results.
+
+See `/method` in the running app for the full description.
 
 ## Supabase setup
 
-No Supabase project in this account is meant for this app, so none was created or modified.
+Accounts, profiles, and portfolios persist in Supabase Auth and Postgres.
 
-When you have a dedicated project:
+No dedicated market-research project exists in the connected Supabase account. Existing projects (`tax-helper`, `bmh-editor`, and an inactive generic project) are unrelated and were not modified. A dedicated project still needs to be created.
 
-1. In the Supabase SQL editor, run `supabase/migrations/20261220231000_store_ops.sql`, then `supabase/migrations/20261221010000_invoice_due_dates.sql`.
-2. Copy the project URL and service role key from Project Settings → API.
+When you have that project:
+
+1. In the SQL editor, run `supabase/migrations/20261222010000_market_research.sql`.
+2. Copy the project URL and publishable key from Project Settings → API. A legacy anon key also works.
 3. Set these environment variables locally or in Vercel:
    - `NEXT_PUBLIC_SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY` (server only)
-   - optionally `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for later browser auth
-4. Or skip the Data API and set `DATABASE_URL` to the project's Postgres connection string instead.
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+   - optionally `NEXT_PUBLIC_SITE_URL` for auth email redirects
+4. In Authentication → URL configuration, add `http://localhost:3000/auth/callback` and the deployed `/auth/callback` URL.
 
-Auth is not wired in this version. Access control is server-side. Row Level Security is enabled, and `anon` / `authenticated` table grants are revoked until member-based policies are added.
+Never put a service role or secret key in a `NEXT_PUBLIC_` variable. This app does not need a service role key. Row Level Security limits profiles and holdings to the signed-in user.
+
+Until those variables are set, sign-in, profile, and portfolio pages show a configuration empty state. Watchlist research still works.
 
 ## Vercel setup
 
 This repo is a Next.js app and can be imported as a Vercel project. Do not deploy until you choose to.
 
-Required Vercel settings when you connect a real backend:
-
 - Framework: Next.js
-- Environment variables: the same Supabase or `DATABASE_URL` values as above, for Production and Preview
 - Build command: `npm run build`
 - Output: default Next.js
-
-Without those variables, a Vercel deployment would use in-memory demo data and would not keep records.
+- Environment variables for accounts: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy anon key), for Production and Preview
+- Optional: `NEXT_PUBLIC_SITE_URL` set to the deployed origin
+- Watchlist pages work without those variables
 
 ## Scripts
 
