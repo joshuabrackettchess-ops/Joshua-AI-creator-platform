@@ -3,20 +3,19 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const links = [
-  { href: "/", label: "Dashboard" },
-  { href: "/products", label: "Products" },
-  { href: "/customers", label: "Customers" },
-  { href: "/sales", label: "Sales" },
-  { href: "/invoices", label: "Invoices" },
-  { href: "/reports", label: "Reports" },
-  { href: "/companies", label: "Companies" },
-];
-
-export function NavLinks() {
+export function NavLinks({ signedIn }: { signedIn: boolean }) {
   const pathname = usePathname();
+  const links = [
+    { href: "/", label: "Watchlist" },
+    { href: "/method", label: "Method" },
+    { href: "/portfolio", label: "Portfolio" },
+    signedIn
+      ? { href: "/profile", label: "Profile" }
+      : { href: "/signin", label: "Sign in" },
+  ];
+
   return (
-    <nav className="flex gap-1 overflow-x-auto px-3 pb-4 md:flex-col">
+    <nav className="flex flex-wrap gap-1">
       {links.map((link) => {
         const active =
           link.href === "/"
@@ -28,8 +27,8 @@ export function NavLinks() {
             href={link.href}
             className={`rounded-lg px-3 py-2 text-sm ${
               active
-                ? "bg-white/15 text-white"
-                : "text-[#efe8da] hover:bg-white/10"
+                ? "bg-white/10 text-white"
+                : "text-[var(--muted)] hover:bg-white/5 hover:text-white"
             }`}
           >
             {link.label}

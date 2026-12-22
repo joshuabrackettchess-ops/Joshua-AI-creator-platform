@@ -13,7 +13,7 @@ export function PageHeader({
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">{description}</p>
+        <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">{description}</p>
       </div>
       {action}
     </div>
@@ -51,54 +51,34 @@ export function EmptyState({
   );
 }
 
-export function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className="block text-sm">
-      <span className="mb-1 block text-[var(--muted)]">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-export const inputClass =
-  "w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2 text-sm outline-none focus:border-[var(--accent)]";
-
-export function PrimaryButton({
-  children,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      {...props}
-      className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--accent-ink)] disabled:opacity-60"
-    >
-      {children}
-    </button>
-  );
-}
-
 export function Banner({
   tone,
   children,
 }: {
-  tone: "error" | "ok" | "info";
+  tone: "error" | "ok" | "info" | "warn";
   children: ReactNode;
 }) {
   const styles =
     tone === "error"
-      ? "border-red-200 bg-red-50 text-red-800"
+      ? "border-rose-500/40 bg-rose-950/40 text-rose-100"
       : tone === "ok"
-        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-        : "border-[var(--line)] bg-[#efe8da] text-[var(--foreground)]";
+        ? "border-emerald-500/40 bg-emerald-950/40 text-emerald-100"
+        : tone === "warn"
+          ? "border-amber-500/40 bg-[var(--warn-bg)] text-amber-100"
+          : "border-[var(--line)] bg-[var(--panel-2)] text-[var(--foreground)]";
   return (
     <div className={`mb-4 rounded-xl border px-3 py-2 text-sm ${styles}`}>
       {children}
     </div>
+  );
+}
+
+export function Disclaimer() {
+  return (
+    <Banner tone="warn">
+      Research estimates only. Probabilities describe how similar past setups
+      resolved, with uncertainty. Past patterns do not guarantee future results.
+      This is not financial advice.
+    </Banner>
   );
 }

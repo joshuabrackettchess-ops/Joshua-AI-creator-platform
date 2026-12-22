@@ -1,45 +1,56 @@
-export function money(value: string | number | null | undefined): string {
-  const amount = Number(value ?? 0);
+export function money(value: number | null | undefined, digits?: number): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  const abs = Math.abs(value);
+  const fraction =
+    digits ??
+    (abs >= 1000 ? 2 : abs >= 1 ? 2 : abs >= 0.01 ? 4 : 6);
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-  }).format(Number.isFinite(amount) ? amount : 0);
+    minimumFractionDigits: fraction,
+    maximumFractionDigits: fraction,
+  }).format(value);
 }
 
-export function when(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
+export function pct(value: number | null | undefined, digits = 1): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${(value * 100).toFixed(digits)}%`;
+}
+
+export function pctPoints(value: number | null | undefined, digits = 1): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return `${(value * 100).toFixed(digits)}%`;
+}
+
+export function compact(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  return new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+export function whenDate(unixSeconds: number | null | undefined): string {
+  if (unixSeconds == null || !Number.isFinite(unixSeconds)) return "—";
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(unixSeconds * 1000));
+}
+
+export function whenDateTime(unixSeconds: number | null | undefined): string {
+  if (unixSeconds == null || !Number.isFinite(unixSeconds)) return "—";
   return new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
-  }).format(date);
+    timeZone: "UTC",
+  }).format(new Date(unixSeconds * 1000));
 }
 
-export function isLowStock(product: {
-  stock_qty: number;
-  low_stock_threshold: number;
-}): boolean {
-  return product.stock_qty <= product.low_stock_threshold;
-}
-
-export function matchesQuery(
-  query: string,
-  ...values: Array<string | number | null | undefined>
-): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return values.some((value) =>
-    String(value ?? "")
-      .toLowerCase()
-      .includes(needle),
-  );
-}
-
-export function isOverdue(invoice: {
-  status: string;
-  due_at: string | null;
-}): boolean {
-  if (invoice.status !== "unpaid" || !invoice.due_at) return false;
-  return new Date(invoice.due_at).getTime() < Date.now();
+export function changeClass(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value) || value === 0) {
+    return "text-[var(--muted)]";
+  }
+  return value > 0 ? "text-[var(--up)]" : "text-[var(--down)]";
 }

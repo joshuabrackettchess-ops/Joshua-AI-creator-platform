@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4f1ea;
-  --foreground: #1c1915;
-  --panel: #fffdf8;
-  --line: #ddd4c4;
-  --muted: #6b6256;
-  --accent: #1f6b4a;
-  --accent-ink: #f4fff8;
-  --warn: #9a3412;
-  --warn-bg: #ffedd5;
+  --background: #0b1016;
+  --foreground: #e8eef6;
+  --panel: #121923;
+  --panel-2: #182230;
+  --line: #2a3848;
+  --muted: #93a4b8;
+  --accent: #5eead4;
+  --accent-ink: #042f2e;
+  --up: #34d399;
+  --down: #fb7185;
+  --warn: #fbbf24;
+  --warn-bg: #3b2f14;
 }
 
 @theme inline {
@@ -20,7 +23,9 @@
 }
 
 body {
-  background: var(--background);
+  background:
+    radial-gradient(1200px 500px at 10% -10%, #163044 0%, transparent 55%),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
@@ -32,12 +37,6 @@ button {
   font: inherit;
 }
 
-@media print {
-  .no-print {
-    display: none !important;
-  }
-
-  body {
-    background: white;
-  }
+a {
+  color: inherit;
 }
