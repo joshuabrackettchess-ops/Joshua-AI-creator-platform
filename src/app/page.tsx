@@ -60,7 +60,7 @@ export default async function DashboardPage({
         <PageHeader
           eyebrow="Home"
           title={company.name}
-          description={`Sales, open work, and the floor for the last ${days} days. Today is still open, so the chart runs through yesterday.`}
+          description={`Sales, open work, and the floor for the last ${days} days. Today is still open.`}
           action={
             <div className="flex flex-wrap items-center gap-2">
               <RangeSelect value={days} />
