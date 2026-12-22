@@ -1,152 +1,77 @@
+import Image from "next/image";
 import Link from "next/link";
-import { loadCompanyContext } from "@/lib/page-data";
-import { getDashboard } from "@/lib/store";
-import { money, when } from "@/lib/format";
-import { Banner, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { CatalogBrowser } from "@/components/catalog-browser";
+import { GameRail } from "@/components/game-rail";
+import { RecentRow } from "@/components/recent-row";
+import { categories, featuredGames, games, gamesInCategory, popularGames } from "@/lib/catalog";
 
-export default async function DashboardPage() {
-  try {
-    const { company, companyId } = await loadCompanyContext();
-    if (!companyId || !company) {
-      return (
-        <>
-          <PageHeader
-            title="Dashboard"
-            description="Create a company to start tracking inventory, customers, sales, and invoices."
-          />
-          <EmptyState
-            title="No company yet"
-            body="Add your first store or company, then come back here."
-          />
-          <p className="mt-4">
-            <Link className="text-[var(--accent)] underline" href="/companies">
-              Create a company
-            </Link>
-          </p>
-        </>
-      );
-    }
+export default function HomePage() {
+  const featured = featuredGames();
+  const hero = featured[0] ?? games[0];
+  const popular = popularGames().slice(0, 8);
 
-    const stats = await getDashboard(companyId);
-    return (
-      <>
-        <PageHeader
-          title={company.name}
-          description="A snapshot of stock, customers, recent sales, and unpaid invoices."
-          action={
-            <Link
-              href="/sales/new"
-              className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--accent-ink)]"
-            >
-              Record a sale
-            </Link>
-          }
-        />
-        <div className="grid gap-4 md:grid-cols-4">
-          <Stat label="Products" value={String(stats.productCount)} href="/products" />
-          <Stat label="Customers" value={String(stats.customerCount)} href="/customers" />
-          <Stat
-            label="Sales today"
-            value={`${stats.salesToday} · ${money(stats.salesTodayTotal)}`}
-            href="/sales"
-          />
-          <Stat
-            label="Unpaid invoices"
-            value={`${stats.unpaidInvoiceCount} · ${money(stats.unpaidTotal)}`}
-            href="/invoices?status=unpaid"
-          />
-        </div>
-        {stats.overdueInvoiceCount > 0 ? (
-          <p className="mt-4 text-sm text-[var(--warn)]">
-            {stats.overdueInvoiceCount} unpaid invoice
-            {stats.overdueInvoiceCount === 1 ? "" : "s"} past due.{" "}
-            <Link href="/invoices?status=overdue" className="underline">
-              Review overdue invoices
-            </Link>
-          </p>
-        ) : null}
-        <div className="mt-6 grid gap-4 lg:grid-cols-2">
-          <Panel>
-            <h2 className="mb-3 font-medium">Low stock</h2>
-            {stats.lowStock.length === 0 ? (
-              <EmptyState
-                title="Stock looks healthy"
-                body="No products are at or below their low-stock threshold."
-              />
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {stats.lowStock.map((product) => (
-                  <li
-                    key={product.id}
-                    className="flex items-center justify-between rounded-lg bg-[var(--warn-bg)] px-3 py-2 text-[var(--warn)]"
-                  >
-                    <span>
-                      {product.name}{" "}
-                      <span className="text-xs">({product.sku})</span>
-                    </span>
-                    <span className="flex items-center gap-3">
-                      <span>
-                        {product.stock_qty} left · alert at {product.low_stock_threshold}
-                      </span>
-                      <Link href="/products?stock=low" className="underline">
-                        Restock
-                      </Link>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          <Panel>
-            <h2 className="mb-3 font-medium">Recent sales</h2>
-            {stats.recentOrders.length === 0 ? (
-              <EmptyState
-                title="No sales yet"
-                body="Record a sale to decrement inventory and create an invoice."
-              />
-            ) : (
-              <ul className="space-y-2 text-sm">
-                {stats.recentOrders.map((order) => (
-                  <li key={order.id} className="flex justify-between gap-3">
-                    <Link href={`/sales/${order.id}`} className="underline">
-                      Sale #{order.id}
-                    </Link>
-                    <span className="text-[var(--muted)]">
-                      {order.customer_name ?? "Walk-in"} · {money(order.total)} ·{" "}
-                      {when(order.created_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-        </div>
-      </>
-    );
-  } catch (error) {
-    return (
-      <Banner tone="error">
-        {error instanceof Error ? error.message : "Could not load the dashboard."}
-      </Banner>
-    );
-  }
-}
-
-function Stat({
-  label,
-  value,
-  href,
-}: {
-  label: string;
-  value: string;
-  href: string;
-}) {
   return (
-    <Link href={href}>
-      <Panel>
-        <p className="text-sm text-[var(--muted)]">{label}</p>
-        <p className="mt-2 text-xl font-semibold">{value}</p>
-      </Panel>
-    </Link>
+    <>
+      <section className="hero-stage">
+        <Image
+          src="/art/hero.jpg"
+          alt="A lantern-lit path through the night arcade"
+          width={1600}
+          height={900}
+          priority
+        />
+        <div className="hero-copy">
+          <p className="eyebrow">Lantern Arcade</p>
+          <h1>Play after dark.</h1>
+          <p className="muted">
+            Original browser games with real controls, high scores, and a shelf that remembers you.
+          </p>
+          <div className="hero-actions">
+            <Link className="primary-btn" href={`/game/${hero.id}`}>
+              Play {hero.title}
+            </Link>
+            <Link className="ghost-btn" href="/catalog">
+              Browse catalog
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <RecentRow />
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Featured tonight</h2>
+        </div>
+        <GameRail games={featured} />
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Most played</h2>
+        </div>
+        <GameRail games={popular} />
+      </section>
+
+      {categories.map((category) => (
+        <section className="section" key={category.id}>
+          <div className="section-head">
+            <h2>{category.title}</h2>
+            <Link className="muted" href={`/category/${category.id}`}>
+              See all
+            </Link>
+          </div>
+          <GameRail games={gamesInCategory(category.id)} />
+        </section>
+      ))}
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Full catalog</h2>
+          <span className="muted">{games.length} titles</span>
+        </div>
+        <CatalogBrowser />
+      </section>
+    </>
   );
 }

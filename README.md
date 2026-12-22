@@ -1,16 +1,19 @@
-# Store ops
+# Lantern Arcade
 
-Store and company operations app: companies, inventory, customers, sales, invoices, and reports.
+An original browser-games portal. Play ten canvas and DOM games, browse a dense illustrated catalog, and keep favorites, recently played, and high scores on this device.
 
 ## What you can do
 
-- Create and rename companies or stores, then switch the active company
-- Add, update, restock, search, and delete unused products, including low-stock alerts
-- Keep customer records, open a customer history, and search by name or contact
-- Record a sale that decrements inventory and creates an unpaid invoice due in 14 days
-- Open, print, search, and mark invoices paid or unpaid, including overdue invoices
-- See sales today, low stock, unpaid invoices, and recent sales on the dashboard
-- Review sales totals, collections, top products, and overdue invoices on Reports
+- Browse a cinematic home with featured rails, categories, tags, and sorting
+- Search by title, tag, or category
+- Open a game page with art, how-to-play, controls, related games, and a playable embed
+- Start, pause, restart, change difficulty, mute sound, and play full screen
+- Save favorites and recently played in local storage
+- Play with keyboard, pointer, or touch controls
+
+## Games
+
+Trailblaze, Prism Break, Memory Grove, Kite Drift, Tile Merge, Orbit Dodge, Garden Pop, Twin Court, Lantern Sweep, and Stack Fall.
 
 ## Run locally
 
@@ -19,46 +22,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). With no environment variables, the app stores data in `.pglite/` and seeds a demo company, **Northwind Market**.
-
-## Persistence modes
-
-The app picks a backend in this order:
-
-1. `DATABASE_URL` — Postgres, including a Supabase connection string. Schema in `migrations/` is applied on first query.
-2. `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — Supabase Data API from the server. Apply `supabase/migrations/20261220231000_store_ops.sql` first.
-3. Otherwise — local PGlite with demo seed data.
-
-Never put `SUPABASE_SERVICE_ROLE_KEY` in a `NEXT_PUBLIC_` variable.
-
-## Supabase setup
-
-No Supabase project in this account is meant for this app, so none was created or modified.
-
-When you have a dedicated project:
-
-1. In the Supabase SQL editor, run `supabase/migrations/20261220231000_store_ops.sql`, then `supabase/migrations/20261221010000_invoice_due_dates.sql`.
-2. Copy the project URL and service role key from Project Settings → API.
-3. Set these environment variables locally or in Vercel:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY` (server only)
-   - optionally `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for later browser auth
-4. Or skip the Data API and set `DATABASE_URL` to the project's Postgres connection string instead.
-
-Auth is not wired in this version. Access control is server-side. Row Level Security is enabled, and `anon` / `authenticated` table grants are revoked until member-based policies are added.
-
-## Vercel setup
-
-This repo is a Next.js app and can be imported as a Vercel project. Do not deploy until you choose to.
-
-Required Vercel settings when you connect a real backend:
-
-- Framework: Next.js
-- Environment variables: the same Supabase or `DATABASE_URL` values as above, for Production and Preview
-- Build command: `npm run build`
-- Output: default Next.js
-
-Without those variables, a Vercel deployment would use in-memory demo data and would not keep records.
+Open [http://localhost:3000](http://localhost:3000). No account or environment variables are required.
 
 ## Scripts
 
