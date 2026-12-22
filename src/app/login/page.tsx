@@ -1,41 +1,48 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
-import { Field, Panel, inputClass } from "@/components/ui";
-import { loginAction } from "@/lib/platform-actions";
+import { Field, inputClass } from "@/components/ui";
+import { demoLoginAction, loginAction } from "@/lib/platform-actions";
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto flex min-h-screen max-w-md items-center px-4">
-      <Panel className="w-full">
-        <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
-          Universal business platform
-        </p>
-        <h1 className="mt-2 text-2xl font-semibold">Sign in</h1>
-        <p className="mt-2 text-sm text-[var(--muted)]">
-          Local demo: owner@northwind.local / northwind-demo
-        </p>
-        <div className="mt-5">
-          <ActionForm action={loginAction} submitLabel="Sign in">
-            <Field label="Email">
-              <input className={inputClass} name="email" type="email" required />
-            </Field>
-            <Field label="Password">
-              <input
-                className={inputClass}
-                name="password"
-                type="password"
-                required
-              />
-            </Field>
-          </ActionForm>
+    <div className="login-atelier">
+      <div className="login-atelier-copy">
+        <p className="home-kicker">Business OS</p>
+        <h1>Open the company.</h1>
+        <p>A private room for sales, stock, people, and money. Start with a finished showroom, or set up your own.</p>
+      </div>
+      <div className="login-card">
+        <p className="home-kicker">Enter</p>
+        <h2 className="font-serif text-4xl">Sign in</h2>
+        <div className="login-demos">
+          <form action={demoLoginAction}>
+            <input type="hidden" name="account" value="cedar" />
+            <button className="demo-choice" type="submit">
+              <span>Cedar & Co. Furniture</span>
+              <small>Showroom · Maya Chen</small>
+            </button>
+          </form>
+          <form action={demoLoginAction}>
+            <input type="hidden" name="account" value="northwind" />
+            <button className="demo-choice" type="submit">
+              <span>Northwind Market</span>
+              <small>Neighborhood retail</small>
+            </button>
+          </form>
         </div>
-        <p className="mt-4 text-sm">
-          New business?{" "}
-          <Link href="/setup" className="underline">
-            Start setup
-          </Link>
+        <div className="login-divider">or use an email</div>
+        <ActionForm action={loginAction} submitLabel="Sign in">
+          <Field label="Email">
+            <input className={inputClass} name="email" type="email" required />
+          </Field>
+          <Field label="Password">
+            <input className={inputClass} name="password" type="password" required />
+          </Field>
+        </ActionForm>
+        <p className="login-foot">
+          New business? <Link href="/setup">Start setup</Link>
         </p>
-      </Panel>
+      </div>
     </div>
   );
 }

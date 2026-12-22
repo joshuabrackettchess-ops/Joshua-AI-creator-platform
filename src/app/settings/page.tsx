@@ -10,6 +10,7 @@ import {
   toggleModuleAction,
 } from "@/lib/platform-actions";
 import { getBusiness, listEnabledModules } from "@/lib/platform";
+import { when } from "@/lib/format";
 
 export default async function SettingsPage() {
   const companyId = await requireCompanyId();
@@ -27,9 +28,14 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Change industry, modules, tax, theme, units, and custom fields." />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <PageHeader
+        eyebrow="Company"
+        title={business?.name ?? "Settings"}
+        description="Industry, rooms, tax, theme, units, and the record of changes."
+      />
+      <div className="grid gap-5 lg:grid-cols-2">
         <Panel>
+          <h2 className="mb-4 font-serif text-2xl">Company</h2>
           <ActionForm action={saveSettingsAction} submitLabel="Save settings">
             <Field label="Business name"><input className={inputClass} name="name" defaultValue={business?.name} /></Field>
             <Field label="Business type"><input className={inputClass} name="business_type" defaultValue={business?.business_type ?? ""} /></Field>
@@ -54,18 +60,23 @@ export default async function SettingsPage() {
             </Field>
           </ActionForm>
         </Panel>
-        <div className="space-y-4">
+        <div className="space-y-5">
           <Panel>
-            <h2 className="mb-3 font-medium">Modules</h2>
-            <ul className="space-y-2 text-sm">
+            <h2 className="mb-3 font-serif text-2xl">Rooms</h2>
+            <ul className="divide-y divide-[var(--line)]">
               {MODULES.map((module) => (
-                <li key={module.key} className="flex items-center justify-between">
-                  <span>{module.label}</span>
+                <li key={module.key} className="flex items-center justify-between gap-3 py-3">
+                  <span>
+                    <span className="font-serif text-xl">{module.label}</span>
+                    <span className="mt-1 block text-sm text-[var(--muted)]">
+                      {enabled.has(module.key) ? "Open" : "Closed"}
+                    </span>
+                  </span>
                   <form action={toggleModuleAction}>
                     <input type="hidden" name="module_key" value={module.key} />
                     <input type="hidden" name="enabled" value={enabled.has(module.key) ? "false" : "true"} />
-                    <button className="rounded-lg border border-[var(--line)] px-2 py-1">
-                      {enabled.has(module.key) ? "Disable" : "Enable"}
+                    <button className="btn btn-secondary">
+                      {enabled.has(module.key) ? "Close" : "Open"}
                     </button>
                   </form>
                 </li>
@@ -73,14 +84,14 @@ export default async function SettingsPage() {
             </ul>
           </Panel>
           <Panel>
-            <h2 className="mb-3 font-medium">Units</h2>
-            <p className="mb-3 text-sm text-[var(--muted)]">{units.map((unit) => unit.name).join(", ")}</p>
+            <h2 className="mb-3 font-serif text-2xl">Units</h2>
+            <p className="mb-3 text-sm text-[var(--muted)]">{units.length ? units.map((unit) => unit.name).join(", ") : "No units yet."}</p>
             <ActionForm action={addUnitAction} submitLabel="Add unit">
               <Field label="Custom unit"><input className={inputClass} name="name" required /></Field>
             </ActionForm>
           </Panel>
           <Panel>
-            <h2 className="mb-3 font-medium">Custom fields</h2>
+            <h2 className="mb-3 font-serif text-2xl">Custom fields</h2>
             <ul className="mb-3 text-sm">{fields.map((field) => <li key={`${field.entity}-${field.name}`}>{field.entity}: {field.name}</li>)}</ul>
             <ActionForm action={addCustomFieldAction} submitLabel="Add field">
               <Field label="Entity"><input className={inputClass} name="entity" defaultValue="customer" /></Field>
@@ -88,9 +99,15 @@ export default async function SettingsPage() {
             </ActionForm>
           </Panel>
           <Panel>
-            <h2 className="mb-3 font-medium">Audit log</h2>
-            <ul className="space-y-1 text-sm">
-              {audit.map((row, index) => <li key={index}>{row.action} {row.entity}</li>)}
+            <h2 className="mb-3 font-serif text-2xl">Audit log</h2>
+            <ul className="divide-y divide-[var(--line)] text-sm">
+              {audit.length === 0 ? <li className="py-3 text-[var(--muted)]">No changes recorded yet.</li> : null}
+              {audit.map((row, index) => (
+                <li key={index} className="flex justify-between gap-3 py-3">
+                  <span className="capitalize">{row.action} {row.entity}</span>
+                  <span className="text-[var(--muted)]">{when(row.created_at)}</span>
+                </li>
+              ))}
             </ul>
           </Panel>
         </div>

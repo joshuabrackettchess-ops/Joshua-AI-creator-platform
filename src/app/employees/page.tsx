@@ -1,9 +1,9 @@
 import { ActionForm } from "@/components/action-form";
-import { EmptyState, Field, PageHeader, Panel, inputClass } from "@/components/ui";
+import { EmptyState, Field, PageHeader, Panel, StatusBadge, inputClass } from "@/components/ui";
 import { requireCompanyId } from "@/lib/actions";
 import { sql } from "@/lib/db";
 import { clockAction, createEmployeeAction } from "@/lib/platform-actions";
-import { when } from "@/lib/format";
+import { money, when } from "@/lib/format";
 
 const ROLES = [
   "owner",
@@ -25,18 +25,78 @@ export default async function EmployeesPage() {
     name: string;
     role: string;
     email: string | null;
-  }>("select id, name, role, email from employees where company_id = $1 order by name", [companyId]);
-  const open = await sql<{ employee_id: number; clock_in: string }>(
-    "select employee_id, clock_in from time_entries where company_id = $1 and clock_out is null",
+    phone: string | null;
+    hourly_rate: string | number;
+  }>(
+    "select id, name, role, email, phone, hourly_rate from employees where company_id = $1 order by name",
+    [companyId],
+  );
+  const open = await sql<{ employee_id: number; name: string; clock_in: string }>(
+    `select t.employee_id, e.name, t.clock_in
+     from time_entries t
+     join employees e on e.id = t.employee_id
+     where t.company_id = $1 and t.clock_out is null
+     order by e.name`,
     [companyId],
   );
   const openIds = new Set(open.map((row) => row.employee_id));
 
   return (
     <>
-      <PageHeader title="Employees" description="Add staff, create login accounts, and clock in or out." />
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <PageHeader
+        eyebrow="Operations"
+        title="Employees"
+        description="See who is on the floor, then add staff or clock someone in."
+      />
+      <section className="home-ledger">
+        <div>
+          <p className="text-sm text-[var(--muted)]">Team</p>
+          <p className="mt-1 font-serif text-3xl">{employees.length}</p>
+        </div>
+        <div>
+          <p className="text-sm text-[var(--muted)]">On the clock</p>
+          <p className="mt-1 font-serif text-3xl">{open.length}</p>
+        </div>
+        <div>
+          <p className="text-sm text-[var(--muted)]">Showroom coverage</p>
+          <p className="mt-2 text-sm leading-6">
+            {open.length === 0
+              ? "No one is clocked in."
+              : open.map((row) => `${row.name} since ${when(row.clock_in)}`).join(" · ")}
+          </p>
+        </div>
+      </section>
+      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
         <Panel>
+          {employees.length === 0 ? (
+            <EmptyState title="No employees" body="Add the first employee record." />
+          ) : (
+            <ul className="divide-y divide-[var(--line)]">
+              {employees.map((employee) => (
+                <li key={employee.id} className="flex items-center justify-between gap-3 py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="person-mark">{employee.name.slice(0, 1)}</span>
+                    <span>
+                      <span className="font-serif text-2xl">{employee.name}</span>
+                      <span className="mt-1 block text-sm capitalize text-[var(--muted)]">
+                        {employee.role} · {employee.email ?? "No login"} · {money(employee.hourly_rate)}/hr
+                      </span>
+                    </span>
+                    {openIds.has(employee.id) ? <StatusBadge value="On clock" /> : null}
+                  </div>
+                  <form action={clockAction}>
+                    <input type="hidden" name="employee_id" value={employee.id} />
+                    <button className="btn btn-secondary" type="submit">
+                      {openIds.has(employee.id) ? "Clock out" : "Clock in"}
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <Panel>
+          <h2 className="mb-3 font-serif text-2xl">Add employee</h2>
           <ActionForm action={createEmployeeAction} submitLabel="Add employee">
             <Field label="Name"><input className={inputClass} name="name" required /></Field>
             <Field label="Role">
@@ -49,28 +109,6 @@ export default async function EmployeesPage() {
             <Field label="Phone"><input className={inputClass} name="phone" /></Field>
             <Field label="Hourly rate"><input className={inputClass} name="hourly_rate" type="number" min="0" step="0.01" defaultValue={0} /></Field>
           </ActionForm>
-        </Panel>
-        <Panel>
-          {employees.length === 0 ? <EmptyState title="No employees" body="Add the first employee record." /> : (
-            <ul className="space-y-3 text-sm">
-              {employees.map((employee) => (
-                <li key={employee.id} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] p-3">
-                  <span>{employee.name} · {employee.role} · {employee.email ?? "no login"}</span>
-                  <form action={clockAction}>
-                    <input type="hidden" name="employee_id" value={employee.id} />
-                    <button className="rounded-lg border border-[var(--line)] px-2 py-1">
-                      {openIds.has(employee.id) ? "Clock out" : "Clock in"}
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          )}
-          {open.length > 0 ? (
-            <p className="mt-4 text-sm text-[var(--muted)]">
-              On the clock: {open.map((row) => when(row.clock_in)).join(", ")}
-            </p>
-          ) : null}
         </Panel>
       </div>
     </>

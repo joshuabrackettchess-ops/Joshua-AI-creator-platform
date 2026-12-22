@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { sql } from "./db";
 import { hashPassword, hashToken, verifyPassword } from "./password";
 
@@ -13,10 +13,67 @@ export type SessionUser = {
   role: string;
 };
 
+function sessionSecret() {
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV !== "production") return "business-os-dev-session";
+  return "business-os-demo-session";
+}
+
+function signPayload(payload: string) {
+  return createHmac("sha256", sessionSecret()).update(payload).digest("base64url");
+}
+
+function encodeSession(email: string) {
+  const payload = Buffer.from(
+    JSON.stringify({
+      email: email.toLowerCase(),
+      exp: Date.now() + 1000 * 60 * 60 * 24 * 14,
+    }),
+  ).toString("base64url");
+  return `v1.${payload}.${signPayload(payload)}`;
+}
+
+function readSignedEmail(token: string): string | null {
+  const parts = token.split(".");
+  if (parts.length !== 3 || parts[0] !== "v1") return null;
+  const [, payload, signature] = parts;
+  const expected = signPayload(payload);
+  const left = Buffer.from(signature);
+  const right = Buffer.from(expected);
+  if (left.length !== right.length || !timingSafeEqual(left, right)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as {
+      email?: string;
+      exp?: number;
+    };
+    if (!parsed.email || !parsed.exp || parsed.exp < Date.now()) return null;
+    return parsed.email;
+  } catch {
+    return null;
+  }
+}
+
+async function userByEmail(email: string): Promise<SessionUser | null> {
+  const rows = await sql<SessionUser>(
+    `select id, company_id, name, email, role
+     from users
+     where lower(email) = lower($1) and active = true
+     order by id
+     limit 1`,
+    [email],
+  );
+  return rows[0] ?? null;
+}
+
 export async function getSessionUser(): Promise<SessionUser | null> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
   if (!token) return null;
+
+  const signedEmail = readSignedEmail(token);
+  if (signedEmail) return userByEmail(signedEmail);
+
   const rows = await sql<SessionUser>(
     `select u.id, u.company_id, u.name, u.email, u.role
      from sessions s
@@ -49,9 +106,10 @@ export async function login(email: string, password: string): Promise<SessionUse
     [user.id, hashToken(token)],
   );
   const store = await cookies();
-  store.set(SESSION_COOKIE, token, {
+  store.set(SESSION_COOKIE, encodeSession(user.email), {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 14,
   });
@@ -67,7 +125,7 @@ export async function login(email: string, password: string): Promise<SessionUse
 export async function logout(): Promise<void> {
   const store = await cookies();
   const token = store.get(SESSION_COOKIE)?.value;
-  if (token) {
+  if (token && !token.startsWith("v1.")) {
     await sql("delete from sessions where token_hash = $1", [hashToken(token)]);
   }
   store.delete(SESSION_COOKIE);

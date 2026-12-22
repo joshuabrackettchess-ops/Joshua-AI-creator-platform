@@ -1,73 +1,63 @@
 import Link from "next/link";
-import { SearchForm } from "@/components/search-form";
-import { Banner, EmptyState, PageHeader, Panel } from "@/components/ui";
-import { matchesQuery, money, when } from "@/lib/format";
+import { DataTable } from "@/components/data-table";
+import { Banner, PageHeader, Panel } from "@/components/ui";
+import { money, when } from "@/lib/format";
 import { loadCompanyContext } from "@/lib/page-data";
 import { listOrders } from "@/lib/store";
 
-export default async function SalesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
+export default async function SalesPage() {
   const { companyId } = await loadCompanyContext();
   if (!companyId) {
     return <Banner tone="info">Create a company before recording sales.</Banner>;
   }
-  const { q = "" } = await searchParams;
-  const orders = (await listOrders(companyId)).filter((order) =>
-    matchesQuery(q, String(order.id), order.customer_name, money(order.total)),
-  );
+  const orders = await listOrders(companyId);
 
   return (
     <>
       <PageHeader
+        eyebrow="Sales"
         title="Sales"
-        description="Completed sales decrement inventory and create an unpaid invoice."
+        description="Completed sales decrement inventory and create an invoice for the recorded payment."
         action={
-          <Link
-            href="/sales/new"
-            className="rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--accent-ink)]"
-          >
+          <Link href="/pos" className="btn btn-primary">
             New sale
           </Link>
         }
       />
       <Panel>
-        <SearchForm placeholder="Sale number or customer" defaultValue={q} />
-        {orders.length === 0 ? (
-          <EmptyState
-            title="No matching sales"
-            body="Record a sale to update stock and generate an invoice."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-[var(--muted)]">
-                <tr>
-                  <th className="pb-2 font-medium">Sale</th>
-                  <th className="pb-2 font-medium">Customer</th>
-                  <th className="pb-2 font-medium">Total</th>
-                  <th className="pb-2 font-medium">When</th>
-                </tr>
-              </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order.id} className="border-t border-[var(--line)]">
-                    <td className="py-2">
-                      <Link href={`/sales/${order.id}`} className="underline">
-                        #{order.id}
-                      </Link>
-                    </td>
-                    <td className="py-2">{order.customer_name ?? "Walk-in"}</td>
-                    <td className="py-2">{money(order.total)}</td>
-                    <td className="py-2">{when(order.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          defaultSortDir="desc"
+          defaultSortKey="when"
+          exportName="sales"
+          emptyTitle="No matching sales"
+          emptyBody="Record a sale to update stock and generate an invoice."
+          columns={[
+            { key: "customer", label: "Customer" },
+            { key: "sale", label: "Sale" },
+            { key: "status", label: "Status" },
+            { key: "when", label: "When" },
+            { key: "total", label: "Total", align: "right" },
+          ]}
+          rows={orders.map((order) => ({
+            id: String(order.id),
+            href: `/sales/${order.id}`,
+            search: `${order.id} ${order.customer_name ?? "Walk-in"} ${order.status}`,
+            status: order.status,
+            sort: {
+              customer: order.customer_name ?? "Walk-in",
+              sale: String(order.id).padStart(8, "0"),
+              when: new Date(order.created_at).toISOString(),
+              total: String(order.total),
+            },
+            cells: {
+              customer: order.customer_name ?? "Walk-in",
+              sale: `#${order.id}`,
+              status: order.status,
+              total: money(order.total),
+              when: when(order.created_at),
+            },
+          }))}
+        />
       </Panel>
     </>
   );

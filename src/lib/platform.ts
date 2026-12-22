@@ -235,7 +235,7 @@ export async function refreshAlerts(companyId: number) {
   for (const product of low) {
     const existing = await sql<{ id: number }>(
       `select id from notifications
-       where company_id = $1 and title = $2 and created_at > now() - interval '1 day'`,
+       where company_id = $1 and title = $2 and created_at > now() - interval '2 days'`,
       [companyId, `Low stock: ${product.name}`],
     );
     if (!existing[0]) {
@@ -638,4 +638,209 @@ export async function inventoryValue(companyId: number) {
     [companyId],
   );
   return num(rows[0]?.total);
+}
+
+function localDayKey(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function shiftDayKey(key: string, offset: number) {
+  const date = new Date(`${key}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function fillDailySeries(days: number, rows: Array<{ day: string; total: string }>) {
+  const totals = new Map(rows.map((row) => [row.day, num(row.total)]));
+  const today = localDayKey();
+  const points = [];
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const key = shiftDayKey(today, -offset);
+    points.push({
+      label: offset === 0 ? "Today" : key.slice(5),
+      value: totals.get(key) ?? 0,
+      incomplete: offset === 0,
+    });
+  }
+  if (points.length > 1 && points[points.length - 1]?.value === 0) {
+    return points.slice(0, -1);
+  }
+  return points;
+}
+
+function pctChange(current: number, previous: number) {
+  if (previous === 0) return null;
+  return ((current - previous) / previous) * 100;
+}
+
+export async function dashboardMetrics(companyId: number, days: number, locationId: number | null) {
+  const locationClause = locationId ? "and location_id = $3" : "";
+  const params = locationId ? [companyId, days, locationId] : [companyId, days];
+  const current = await sql<{ sales: string; revenue: string; orders: string }>(
+    `select count(*)::text as sales,
+            coalesce(sum(total),0)::text as revenue,
+            count(*)::text as orders
+     from orders
+     where company_id = $1
+       and status in ('completed','delivered')
+       and (created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
+       ${locationClause}`,
+    params,
+  );
+  const previous = await sql<{ sales: string; revenue: string }>(
+    `select count(*)::text as sales, coalesce(sum(total),0)::text as revenue
+     from orders
+     where company_id = $1
+       and status in ('completed','delivered')
+       and (created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int * 2 - 1))
+       and (created_at at time zone 'America/Los_Angeles')::date
+         < ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
+       ${locationId ? "and location_id = $3" : ""}`,
+    params,
+  );
+  const expenses = await sql<{ total: string }>(
+    `select coalesce(sum(amount),0)::text as total from expenses
+     where company_id = $1 and incurred_on >= current_date - $2::int`,
+    [companyId, days],
+  );
+  const prevExpenses = await sql<{ total: string }>(
+    `select coalesce(sum(amount),0)::text as total from expenses
+     where company_id = $1
+       and incurred_on >= current_date - ($2::int * 2)
+       and incurred_on < current_date - $2::int`,
+    [companyId, days],
+  );
+  const series = await sql<{ day: string; total: string }>(
+    `select to_char((created_at at time zone 'America/Los_Angeles')::date, 'YYYY-MM-DD') as day,
+            coalesce(sum(total),0)::text as total
+     from orders
+     where company_id = $1
+       and status in ('completed','delivered')
+       and (created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
+       ${locationClause}
+     group by 1
+     order by 1`,
+    params,
+  );
+  const expenseSeries = await sql<{ day: string; total: string }>(
+    `select to_char(incurred_on, 'YYYY-MM-DD') as day, coalesce(sum(amount),0)::text as total
+     from expenses
+     where company_id = $1 and incurred_on >= current_date - $2::int
+     group by incurred_on
+     order by incurred_on`,
+    [companyId, days],
+  );
+  const topProducts = await sql<{ name: string; quantity: string }>(
+    `select p.name, coalesce(sum(i.quantity),0)::text as quantity
+     from order_items i
+     join orders o on o.id = i.order_id
+     join products p on p.id = i.product_id
+     where o.company_id = $1
+       and o.status in ('completed','delivered')
+       and (o.created_at at time zone 'America/Los_Angeles')::date
+         >= ((now() at time zone 'America/Los_Angeles')::date - ($2::int - 1))
+     group by p.name
+     order by sum(i.quantity) desc
+     limit 6`,
+    [companyId, days],
+  );
+  const pending = await sql<{ count: string }>(
+    `select count(*)::text as count from orders
+     where company_id = $1 and status in ('new','processing','pending','ready')`,
+    [companyId],
+  );
+  const customers = await sql<{ count: string }>(
+    "select count(*)::text as count from customers where company_id = $1",
+    [companyId],
+  );
+  const employees = await sql<{ count: string }>(
+    "select count(*)::text as count from time_entries where company_id = $1 and clock_out is null",
+    [companyId],
+  );
+  const revenue = num(current[0]?.revenue);
+  const expenseTotal = num(expenses[0]?.total);
+  const prevRevenue = num(previous[0]?.revenue);
+  const prevExpenseTotal = num(prevExpenses[0]?.total);
+  return {
+    revenue,
+    expenses: expenseTotal,
+    orders: num(current[0]?.orders),
+    customers: num(customers[0]?.count),
+    pending: num(pending[0]?.count),
+    onClock: num(employees[0]?.count),
+    previousRevenue: prevRevenue,
+    previousOrders: num(previous[0]?.sales),
+    averageSale: num(current[0]?.orders) ? revenue / num(current[0]?.orders) : 0,
+    periodProfit: revenue - expenseTotal,
+    revenueDelta: pctChange(revenue, prevRevenue),
+    expenseDelta: pctChange(expenseTotal, prevExpenseTotal),
+    orderDelta: pctChange(num(current[0]?.sales), num(previous[0]?.sales)),
+    series: fillDailySeries(days, series),
+    expenseSeries: fillDailySeries(days, expenseSeries),
+    topProducts: topProducts.map((row) => ({ label: row.name, value: num(row.quantity) })),
+  };
+}
+
+export async function globalSearch(companyId: number, query: string) {
+  const needle = `%${query.trim()}%`;
+  if (!query.trim()) {
+    return { products: [], customers: [], orders: [], invoices: [] };
+  }
+  const [products, customers, orders, invoices] = await Promise.all([
+    sql<{ id: number; name: string; sku: string }>(
+      `select id, name, sku from products
+       where company_id = $1 and (name ilike $2 or sku ilike $2 or coalesce(barcode,'') ilike $2)
+       order by name limit 8`,
+      [companyId, needle],
+    ),
+    sql<{ id: number; name: string; email: string | null }>(
+      `select id, name, email from customers
+       where company_id = $1 and (name ilike $2 or coalesce(email,'') ilike $2 or coalesce(phone,'') ilike $2)
+       order by name limit 8`,
+      [companyId, needle],
+    ),
+    sql<{ id: number; status: string; total: string; customer_name: string | null; created_at: string }>(
+      `select distinct o.id, o.status, o.total::text, c.name as customer_name, o.created_at::text
+       from orders o
+       left join customers c on c.id = o.customer_id
+       left join order_items i on i.order_id = o.id
+       left join products p on p.id = i.product_id
+       where o.company_id = $1
+         and (
+           cast(o.id as text) like $2
+           or lower(o.status) like lower($2)
+           or lower(coalesce(c.name, '')) like lower($2)
+           or lower(coalesce(p.name, '')) like lower($2)
+           or lower(coalesce(p.sku, '')) like lower($2)
+         )
+       order by o.id desc limit 8`,
+      [companyId, needle],
+    ),
+    sql<{ id: number; invoice_number: string; status: string }>(
+      `select distinct i.id, i.invoice_number, i.status
+       from invoices i
+       left join customers c on c.id = i.customer_id
+       left join order_items oi on oi.order_id = i.order_id
+       left join products p on p.id = oi.product_id
+       where i.company_id = $1
+         and (
+           lower(i.invoice_number) like lower($2)
+           or lower(i.status) like lower($2)
+           or lower(coalesce(c.name, '')) like lower($2)
+           or lower(coalesce(p.name, '')) like lower($2)
+           or lower(coalesce(p.sku, '')) like lower($2)
+         )
+       order by i.id desc limit 8`,
+      [companyId, needle],
+    ),
+  ]);
+  return { products, customers, orders, invoices };
 }

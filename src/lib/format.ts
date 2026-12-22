@@ -13,7 +13,28 @@ export function when(value: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-US", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "America/Los_Angeles",
   }).format(date);
+}
+
+export function day(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    const sliced = String(value).slice(0, 10);
+    return sliced || "—";
+  }
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeZone: "America/Los_Angeles",
+  }).format(date);
+}
+
+export function label(value: string | null | undefined): string {
+  if (!value) return "—";
+  return value
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function isLowStock(product: {
