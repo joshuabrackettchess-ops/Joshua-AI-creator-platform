@@ -16,6 +16,17 @@ type Product = {
   category?: string | null;
 };
 
+function swatch(category?: string | null) {
+  const key = (category ?? "").toLowerCase();
+  if (key.includes("table")) return "swatch-tables";
+  if (key.includes("seat")) return "swatch-seating";
+  if (key.includes("stor")) return "swatch-storage";
+  if (key.includes("light")) return "swatch-lighting";
+  if (key.includes("bed")) return "swatch-bedroom";
+  if (key.includes("textile") || key.includes("rug")) return "swatch-textiles";
+  return "swatch-default";
+}
+
 type Customer = { id: number; name: string };
 
 type Line = { productId: number; quantity: number };
@@ -104,21 +115,26 @@ export function PosRegister({
             placeholder="Name, SKU, or barcode"
           />
         </Field>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <div className="product-gallery mt-4">
           {catalog.map((product) => (
             <button
               key={product.id}
               type="button"
-              className="rounded-md border border-[var(--line)] px-3 py-3 text-left hover:bg-[var(--panel-2)] disabled:opacity-50"
+              className="product-tile text-left disabled:opacity-50"
               onClick={() => addProduct(product)}
               disabled={product.stock_qty <= 0}
             >
-              <span className="block text-sm font-medium">{product.name}</span>
-              <span className="mt-1 flex justify-between text-[12px] text-[var(--muted)]">
-                <span>
-                  {product.sku} · {product.stock_qty} left
+              <span className={`product-swatch ${swatch(product.category)}`}>
+                <span>{product.name.slice(0, 1)}</span>
+              </span>
+              <span className="product-tile-body block">
+                <span className="block font-serif text-xl leading-tight">{product.name}</span>
+                <span className="mt-2 flex justify-between text-[12px] text-[var(--muted)]">
+                  <span>
+                    {product.sku} · {product.stock_qty} left
+                  </span>
+                  <span className="tabular text-[var(--foreground)]">{money(product.unit_price)}</span>
                 </span>
-                <span className="tabular text-[var(--foreground)]">{money(product.unit_price)}</span>
               </span>
             </button>
           ))}

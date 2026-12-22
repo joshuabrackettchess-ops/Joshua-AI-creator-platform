@@ -5,61 +5,44 @@ import { demoLoginAction, loginAction } from "@/lib/platform-actions";
 
 export default function LoginPage() {
   return (
-    <div className="login-screen">
-      <section className="login-brand">
-        <div>
-          <p className="login-kicker">Business OS</p>
-          <h1>Run the company from one quiet workspace.</h1>
-          <p className="login-lead">
-            Sales, stock, purchasing, people, and money, ready for a business that opened this morning.
-          </p>
+    <div className="login-atelier">
+      <div className="login-atelier-copy">
+        <p className="home-kicker">Business OS</p>
+        <h1>Open the company.</h1>
+        <p>A private room for sales, stock, people, and money. Start with a finished showroom, or set up your own.</p>
+      </div>
+      <div className="login-card">
+        <p className="home-kicker">Enter</p>
+        <h2 className="font-serif text-4xl">Sign in</h2>
+        <div className="login-demos">
+          <form action={demoLoginAction}>
+            <input type="hidden" name="account" value="cedar" />
+            <button className="demo-choice" type="submit">
+              <span>Cedar & Co. Furniture</span>
+              <small>Showroom · Maya Chen</small>
+            </button>
+          </form>
+          <form action={demoLoginAction}>
+            <input type="hidden" name="account" value="northwind" />
+            <button className="demo-choice" type="submit">
+              <span>Northwind Market</span>
+              <small>Neighborhood retail</small>
+            </button>
+          </form>
         </div>
-        <dl className="login-points">
-          <div>
-            <dt>Showroom</dt>
-            <dd>Cedar & Co. Furniture</dd>
-          </div>
-          <div>
-            <dt>Market</dt>
-            <dd>Northwind Market</dd>
-          </div>
-        </dl>
-      </section>
-      <section className="login-panel">
-        <div className="login-card">
-          <p className="login-kicker">Welcome back</p>
-          <h2>Sign in</h2>
-          <p className="login-copy">Open a sample company, or sign in to your own.</p>
-          <div className="login-demos">
-            <form action={demoLoginAction}>
-              <input type="hidden" name="account" value="cedar" />
-              <button className="demo-choice" type="submit">
-                <span>Cedar & Co. Furniture</span>
-                <small>Furniture showroom · Maya Chen</small>
-              </button>
-            </form>
-            <form action={demoLoginAction}>
-              <input type="hidden" name="account" value="northwind" />
-              <button className="demo-choice" type="submit">
-                <span>Northwind Market</span>
-                <small>Neighborhood retail · Owner</small>
-              </button>
-            </form>
-          </div>
-          <div className="login-divider">or sign in with email</div>
-          <ActionForm action={loginAction} submitLabel="Sign in">
-            <Field label="Email">
-              <input className={inputClass} name="email" type="email" required />
-            </Field>
-            <Field label="Password">
-              <input className={inputClass} name="password" type="password" required />
-            </Field>
-          </ActionForm>
-          <p className="login-foot">
-            New business? <Link href="/setup">Start setup</Link>
-          </p>
-        </div>
-      </section>
+        <div className="login-divider">or use an email</div>
+        <ActionForm action={loginAction} submitLabel="Sign in">
+          <Field label="Email">
+            <input className={inputClass} name="email" type="email" required />
+          </Field>
+          <Field label="Password">
+            <input className={inputClass} name="password" type="password" required />
+          </Field>
+        </ActionForm>
+        <p className="login-foot">
+          New business? <Link href="/setup">Start setup</Link>
+        </p>
+      </div>
     </div>
   );
 }
