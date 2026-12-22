@@ -33,6 +33,28 @@ export class GameAudio {
     this.blip(140, 0.45, "sawtooth", 0.07);
   }
 
+  whistle(): void {
+    this.blip(880, 0.16, "square", 0.035);
+    this.blip(1240, 0.12, "square", 0.025);
+  }
+
+  squeak(): void {
+    this.blip(1400, 0.04, "triangle", 0.02);
+  }
+
+  cheer(): void {
+    this.noise(0.45, 0.07, 500);
+    if (this.crowd) this.crowd.gain.setTargetAtTime(0.07, this.ctx?.currentTime ?? 0, 0.05);
+    window.setTimeout(() => {
+      if (this.crowd && this.ctx) this.crowd.gain.setTargetAtTime(0.03, this.ctx.currentTime, 0.4);
+    }, 700);
+  }
+
+  dunk(): void {
+    this.blip(90, 0.16, "sawtooth", 0.06);
+    this.noise(0.12, 0.05, 300);
+  }
+
   private startCrowd(): void {
     if (!this.ctx) return;
     const buffer = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);

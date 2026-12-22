@@ -22,6 +22,9 @@ export type Hoop = {
 
 export type Arena = {
   hoops: { home: Hoop; away: Hoop };
+  setBoard: (home: number, away: number, clock: string, shot: number, period: string) => void;
+  pulseNet: (attacking: "home" | "away") => void;
+  updateNets: (dt: number) => void;
 };
 
 function courtTexture(): THREE.CanvasTexture {
@@ -297,10 +300,10 @@ function addCrowd(scene: THREE.Scene): void {
 
   for (let row = 0; row < 8; row += 1) {
     const y = 0.85 + row * 0.38;
-    placeRow(42, new THREE.Vector3(-14.2, 0, HALF_WIDTH + 4.4 + row * 0.75), new THREE.Vector3(0.7, 0, 0), y);
-    placeRow(42, new THREE.Vector3(-14.2, 0, -(HALF_WIDTH + 4.4 + row * 0.75)), new THREE.Vector3(0.7, 0, 0), y);
-    placeRow(20, new THREE.Vector3(-(HALF_LENGTH + 4.2 + row * 0.75), 0, -6.6), new THREE.Vector3(0, 0, 0.7), y);
-    placeRow(20, new THREE.Vector3(HALF_LENGTH + 4.2 + row * 0.75, 0, -6.6), new THREE.Vector3(0, 0, 0.7), y);
+    placeRow(42, new THREE.Vector3(-(HALF_WIDTH + 4.6 + row * 0.75), 0, -14.2), new THREE.Vector3(0, 0, 0.7), y);
+    placeRow(42, new THREE.Vector3(HALF_WIDTH + 4.6 + row * 0.75, 0, -14.2), new THREE.Vector3(0, 0, 0.7), y);
+    placeRow(22, new THREE.Vector3(-7.2, 0, HALF_LENGTH + 4.8 + row * 0.7), new THREE.Vector3(0.7, 0, 0), y + 0.2);
+    placeRow(22, new THREE.Vector3(-7.2, 0, -(HALF_LENGTH + 4.8 + row * 0.7)), new THREE.Vector3(0.7, 0, 0), y + 0.2);
   }
 
   const crowd = new THREE.InstancedMesh(body, material, seats.length);
@@ -318,6 +321,8 @@ function addCrowd(scene: THREE.Scene): void {
   heads.instanceMatrix.needsUpdate = true;
   if (crowd.instanceColor) crowd.instanceColor.needsUpdate = true;
   crowd.castShadow = false;
+  crowd.frustumCulled = false;
+  heads.frustumCulled = false;
   scene.add(crowd);
   scene.add(heads);
 }
@@ -441,7 +446,7 @@ export function buildArena(scene: THREE.Scene): Arena {
 
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(COURT_WIDTH, COURT_LENGTH),
-    new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.38, metalness: 0.06 }),
+    new THREE.MeshStandardMaterial({ map: courtTexture(), roughness: 0.22, metalness: 0.14 }),
   );
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -465,5 +470,126 @@ export function buildArena(scene: THREE.Scene): Arena {
   scene.add(homeHoop.group);
   scene.add(awayHoop.group);
 
-  return { hoops: { home: homeHoop, away: awayHoop } };
+  addBenches(scene);
+  const board = addJumbotron(scene);
+  const clocks = [addShotClock(homeHoop, -1), addShotClock(awayHoop, 1)];
+  const pulses = { home: 0, away: 0 };
+
+  return {
+    hoops: { home: homeHoop, away: awayHoop },
+    setBoard: (home, away, clock, shot, period) => {
+      board(home, away, clock, shot, period);
+      clocks[0](shot);
+      clocks[1](shot);
+    },
+    pulseNet: (attacking) => {
+      pulses[attacking] = 0.45;
+    },
+    updateNets: (dt) => {
+      for (const team of ["home", "away"] as const) {
+        if (pulses[team] <= 0) continue;
+        pulses[team] -= dt;
+        const hoop = team === "home" ? awayHoop : homeHoop;
+        const wave = 1 + Math.sin(pulses[team] * 28) * 0.08;
+        hoop.net.scale.set(wave, 1 + Math.max(0, pulses[team]) * 0.35, wave);
+        if (pulses[team] <= 0) hoop.net.scale.set(1, 1, 1);
+      }
+    },
+  };
+}
+
+function addBenches(scene: THREE.Scene): void {
+  const seat = new THREE.MeshStandardMaterial({ color: 0x243140, roughness: 0.7 });
+  const pad = new THREE.MeshStandardMaterial({ color: 0x1f8a84, roughness: 0.55 });
+  for (const side of [-1, 1]) {
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 4.6), seat);
+    bench.position.set(side * 8.7, 0.28, 0);
+    bench.castShadow = true;
+    scene.add(bench);
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 4.4), pad);
+    cushion.position.set(side * 8.7, 0.52, 0);
+    scene.add(cushion);
+  }
+  const table = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 0.72, 3.2),
+    new THREE.MeshStandardMaterial({ color: 0x1a222b, roughness: 0.6 }),
+  );
+  table.position.set(-8.7, 0.36, 6.4);
+  scene.add(table);
+}
+
+function addJumbotron(scene: THREE.Scene): (home: number, away: number, clock: string, shot: number, period: string) => void {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const screen = new THREE.Mesh(
+    new THREE.BoxGeometry(5.4, 2.6, 0.2),
+    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.35, emissive: 0x111820, emissiveIntensity: 0.4 }),
+  );
+  screen.rotation.y = Math.PI / 2;
+  screen.position.set(0, 7.15, 0);
+  scene.add(screen);
+  const cable = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.03, 0.03, 2.6, 8),
+    new THREE.MeshStandardMaterial({ color: 0x8b939c, metalness: 0.5, roughness: 0.3 }),
+  );
+  cable.position.set(0, 9.3, 0);
+  scene.add(cable);
+
+  let last = "";
+  return (home, away, clock, shot, period) => {
+    const key = `${home}-${away}-${clock}-${shot}-${period}`;
+    if (!ctx || key === last) return;
+    last = key;
+    ctx.fillStyle = "#0c1218";
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = "#e2b15a";
+    ctx.font = "bold 28px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("RIMLINE", 256, 42);
+    ctx.fillStyle = "#f4efe6";
+    ctx.font = "bold 64px Trebuchet MS, sans-serif";
+    ctx.fillText(`${home}   ${away}`, 256, 128);
+    ctx.font = "bold 32px Trebuchet MS, sans-serif";
+    ctx.fillStyle = "#cbbba6";
+    ctx.fillText(`${period}   ${clock}   ${shot}`, 256, 196);
+    ctx.fillStyle = "#1f8a84";
+    ctx.fillRect(36, 78, 18, 70);
+    ctx.fillStyle = "#c4492c";
+    ctx.fillRect(458, 78, 18, 70);
+    texture.needsUpdate = true;
+  };
+}
+
+function addShotClock(hoop: Hoop, facing: 1 | -1): (shot: number) => void {
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const panel = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.46),
+    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.4, emissive: 0x220000, emissiveIntensity: 0.5 }),
+  );
+  panel.position.set(0, 4.22, facing * -0.08);
+  if (facing > 0) panel.rotation.y = Math.PI;
+  hoop.group.add(panel);
+  let last = -1;
+  return (shot) => {
+    const value = Math.max(0, Math.ceil(shot));
+    if (!ctx || value === last) return;
+    last = value;
+    ctx.fillStyle = "#140808";
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = value <= 5 ? "#ff5a3a" : "#ffd27a";
+    ctx.font = "bold 44px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(String(value), 64, 34);
+    texture.needsUpdate = true;
+  };
 }
